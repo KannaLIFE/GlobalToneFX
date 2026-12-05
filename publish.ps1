@@ -1,7 +1,7 @@
 # 打包脚本：在 src 目录下生成可分发产物
 #
-#   .\publish.ps1            自包含单文件（约 110 MB，用户免装 .NET 运行时）
-#   .\publish.ps1 -Framework 框架依赖（约 160 KB，用户需装 .NET 9 桌面运行时）
+#   .\publish.ps1            自包含单文件（约 108 MB，用户免装 .NET 运行时）
+#   .\publish.ps1 -Framework 框架依赖（约 112 KB，用户需装 .NET 9 桌面运行时）
 #
 param(
     [switch]$Framework,
