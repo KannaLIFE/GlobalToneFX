@@ -1,0 +1,65 @@
+name: release
+
+# 推一个 v* 标签，就会自动编译两种包并挂到对应的 GitHub Release 上。
+# 用的是 Actions 自带的 GITHUB_TOKEN，不需要任何个人 Access Token。
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: 取版本号
+        id: v
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v') { $tag = "v1.0.0" }
+          $ver = $tag -replace '^v', ''
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "ver=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "tag=$tag  ver=$ver"
+
+      - name: 打包（自包含 + 框架依赖）
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.v.outputs.ver }}"
+          New-Item -ItemType Directory release -Force | Out-Null
+
+          dotnet publish src/GlobalToneFX.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None -p:DebugSymbols=false -o build-self
+          Copy-Item build-self/GlobalToneFX.exe "release/GlobalToneFX-$ver-win-x64-self-contained.exe"
+
+          dotnet publish src/GlobalToneFX.csproj -c Release -p:DebugType=None -p:DebugSymbols=false -o build-fw
+          Compress-Archive -Path build-fw/* -DestinationPath "release/GlobalToneFX-$ver-win-x64-framework.zip" -Force
+
+          Get-ChildItem release | ForEach-Object { "{0,12:N0}  {1}" -f $_.Length, $_.Name }
+
+      - name: 发布到 GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          name: GlobalToneFX ${{ steps.v.outputs.ver }}
+          body: |
+            **本发布包不含任何预设数据。** 首次运行请点面板上的「提取预设…」，
+            从你自己安装的播放器客户端读取一次预设。
+
+            - `*-self-contained.exe`：约 108 MB，免装 .NET 运行时，双击即用
+            - `*-framework.zip`：约 112 KB，需要 [.NET 9 桌面运行时](https://dotnet.microsoft.com/download/dotnet/9.0/runtime)
+
+            安装与用法见 [README](https://github.com/KannaLIFE/GlobalToneFX#readme)。
+          files: release/*
+          fail_on_unmatched_files: true

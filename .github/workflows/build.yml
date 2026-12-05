@@ -22,20 +22,35 @@ jobs:
       - name: 编译
         run: dotnet build src/GlobalToneFX.csproj -c Release
 
+      # 注意：本程序是 WinExe（GUI 子系统），PowerShell 里用 & 调用不会等待，
+      # $LASTEXITCODE 拿到的是上一条命令的值。必须用 cmd /c 才会等它结束。
       - name: DSP 自检
-        run: |
-          $exe = "src/bin/Release/net9.0-windows/GlobalToneFX.exe"
-          & $exe --selftest
-          if ($LASTEXITCODE -ne 0) { exit 1 }
         shell: pwsh
+        run: |
+          $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
+          cmd /c "`"$exe`" --selftest"
+          if ($LASTEXITCODE -ne 0) { throw "selftest 失败 (exit $LASTEXITCODE)" }
 
       - name: 混响衰减自检（中频 T30 必须接近 dtime）
-        run: |
-          $exe = "src/bin/Release/net9.0-windows/GlobalToneFX.exe"
-          $out = & $exe --measure-reverb 2>&1 | Out-String
-          Write-Host $out
-          if ($out -notmatch '通过') { Write-Error "混响衰减未达标"; exit 1 }
         shell: pwsh
+        run: |
+          $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
+          cmd /c "`"$exe`" --measure-reverb"
+          $log = Get-Content "$env:PUBLIC\Documents\GlobalToneFX\cli_result.txt" -Encoding UTF8
+          $log | Select-Object -Last 12
+          if (-not ($log -match '通过')) { throw "混响衰减未达标" }
+
+      # 回归防线：仓库/发布包不允许内置预设。干净 runner 上没有 presets_extracted.json，
+      # --list-presets 必须失败（exit 1）；一旦能载入，说明又把预设塞进程序了。
+      - name: 确认程序不含内置预设
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
+          cmd /c "`"$exe`" --list-presets"
+          if ($LASTEXITCODE -ne 1) {
+            throw "干净环境居然载入到了预设——仓库可能又内嵌了预设数据（exit $LASTEXITCODE）"
+          }
+          Write-Host "OK：干净环境载入失败，符合预期"
 
       - name: 自包含打包
         run: |
