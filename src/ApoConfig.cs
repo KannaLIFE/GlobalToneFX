@@ -10,6 +10,16 @@ public static class ApoConfig
 {
     public static string Generate(EffectsParams p)
     {
+        // 配置里的数字必须是 "." 小数点：德语/法语等区域默认用逗号，
+        // 写成 -12,09 会让 Equalizer APO 直接解析失败。
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        try { return GenerateCore(p); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
+    }
+
+    static string GenerateCore(EffectsParams p)
+    {
         var sb = new StringBuilder();
         sb.AppendLine("# GlobalToneFX auto-generated config (do not edit manually)");
         sb.AppendLine($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss}");

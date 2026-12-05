@@ -3,7 +3,9 @@
 把播放器里的**均衡器 / 环境音效（混响）/ 增强音效**搬到 **Windows 全局**——所有程序的声音都先经过这套处理再输出，并做成托盘常驻、开机自启的小工具。
 
 > **本项目与任何音乐软件厂商无关，不是官方项目。**
-> 仓库内**不含**任何厂商的预设数据或程序文件；预设由使用者在自己机器上生成，仅本地使用。
+> 预设参数由使用者在自己的客户端上提取，随程序内置一份；仓库不含任何厂商的程序文件。
+
+![界面语言](https://img.shields.io/badge/i18n-简体中文%20%7C%20English-2ea44f)
 
 ---
 
@@ -26,6 +28,15 @@ Windows 本身没有系统级均衡器。要在系统层处理所有音频，只
 - **环境音效** → 自研 FDN 离线渲染成卷积 IR，交给 `Convolution` 全局加载
 - **增强音效** → 临场感高架 + 氛围（混响湿声）+ 低音/高音架
 
+## 下载哪个版本
+
+| 版本 | 大小 | 需要什么 |
+|---|---|---|
+| `GlobalToneFX-1.0.0-win-x64-self-contained.exe` | **约 108 MB** | **什么都不用装**，双击即用 |
+| `GlobalToneFX-1.0.0-win-x64-framework.zip` | **约 112 KB** | 需要先装 [.NET 9 桌面运行时](https://dotnet.microsoft.com/download/dotnet/9.0/runtime) |
+
+两个版本功能完全一样，只是运行时是否打包的区别。**想省事就下大的，想省流量就下小的再装运行时。**
+
 ## 安装
 
 ### 第 1 步：装 Equalizer APO（需管理员，一次性）
@@ -43,37 +54,41 @@ Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
 > 路径必须是**纯 ASCII**。Equalizer APO 解析中文路径会失败，所以配置和 IR 都放在
 > `C:\Users\Public\Documents\GlobalToneFX\`（所有用户可写、免管理员）。
 
-### 第 3 步：生成你自己的预设
+### 第 3 步：运行
 
-见下一节。**不做这一步，程序能跑但没有预设可选。**
-
-### 运行
-
-双击 `GlobalToneFX.exe` 驻留托盘。
+双击 `GlobalToneFX.exe` 驻留托盘。预设已经内置，直接选就行。
 
 | 操作 | 效果 |
 |---|---|
 | 左键单击托盘图标 | 展开调节面板 |
-| 右键托盘图标 | 打开控制面板 / 开机自启 / 退出 |
+| 右键托盘图标 | 打开控制面板 / 开机自启 / 语言 / 退出 |
 | 关掉面板窗口 | 收进托盘，不退出 |
 | 面板里点「应用到全局」 | 写入配置 + 重建混响 IR |
 
-## 提取预设
+## 语言
 
-本仓库不带预设。设备上跑一次：
+界面支持**简体中文 / English**，托盘右键 →「语言 / Language」即时切换，设置会记住。
+
+初始语言：`--lang zh|en` > 上次的选择 > 跟随系统。**命令行输出目前固定中文。**
+
+配置数字一律用 `.` 作小数点（内部强制 `InvariantCulture`），避免德语/法语等区域写出
+`-12,09` 导致 Equalizer APO 解析失败。
+
+## 更新预设（可选）
+
+程序内置了一份预设。想换成自己客户端上的版本时：
 
 ```powershell
 GlobalToneFX.exe --extract-presets
 ```
 
 > ⚠️ **运行前必须先手动打开播放器的「音效」面板**（点到能看见均衡器滑杆那一页）。
-> 音效面板是客户端的一个独立子页面，程序没法自己打开它，只能等你打开后再接上。
-> 没打开的话会停在「等待面板」最多 120 秒。
+> 音效面板是客户端的独立子页面，程序没法自己打开它，只能等你打开后再接上。
 
-成功后会写出 `C:\Users\Public\Documents\GlobalToneFX\presets_extracted.json`，
-用 `--list-presets` 可以检查载入结果。
+成功后写出 `C:\Users\Public\Documents\GlobalToneFX\presets_extracted.json`，**下次启动会优先用它**。
+用 `--list-presets` 可以确认当前用的是哪一份。
 
-**自动提取失败时**用兜底模式——你自己点预设，程序只监听参数文件的变化：
+自动提取失败时用兜底模式——你自己点预设，程序只监听参数变化：
 
 ```powershell
 GlobalToneFX.exe --watch-presets 300
@@ -82,12 +97,9 @@ GlobalToneFX.exe --watch-presets 300
 ## 从源码构建
 
 ```powershell
-.\publish.ps1              # 自包含单文件，约 110 MB，用户免装运行时
-.\publish.ps1 -Framework   # 框架依赖，约 160 KB，用户需装 .NET 9 桌面运行时
+.\publish.ps1              # 自包含单文件，约 108 MB
+.\publish.ps1 -Framework   # 框架依赖，约 112 KB
 ```
-
-框架依赖版必须在目标机器上安装
-[.NET 9 桌面运行时](https://dotnet.microsoft.com/download/dotnet/9.0/runtime)，否则双击会报缺少运行时。
 
 ## 命令行
 
@@ -96,12 +108,13 @@ GlobalToneFX.exe --selftest             # DSP 自检（均衡器增益 + IR 渲�
 GlobalToneFX.exe --write-config         # 生成配置 + IR
 GlobalToneFX.exe --render-ir out.wav    # 只渲染混响 IR
 GlobalToneFX.exe --measure-reverb       # 实测混响 T30（可加参数：--measure-reverb 4.5 2）
-GlobalToneFX.exe --extract-presets      # 提取预设（--no-restore --no-launch --verbose）
+GlobalToneFX.exe --list-presets         # 查看当前预设来源与内容
+GlobalToneFX.exe --extract-presets      # 从本机客户端提取预设（--no-restore --no-launch --verbose）
 GlobalToneFX.exe --watch-presets [秒]    # 半自动：监听参数文件变化并记录
-GlobalToneFX.exe --list-presets         # 查看本地预设载入情况
 GlobalToneFX.exe --dump-ncae [路径]      # 解码 .ncae 音效文件
 GlobalToneFX.exe --enable-autostart     # 开自启
 GlobalToneFX.exe --disable-autostart    # 关自启
+GlobalToneFX.exe --lang zh|en           # 指定界面语言
 ```
 
 ## 混响还原程度（实测）
@@ -117,7 +130,7 @@ GlobalToneFX.exe --disable-autostart    # 关自启
 | 8 kHz | — | 0.84x（按 hfdamping 设计值提前衰减） |
 | **中频均值** | **dtime** | **1.00x** |
 
-`s=4.5` 时实测：`hfdamping=0` → 1.01x，`=2` → 1.00x，`=5` → 0.99x，`=8` → 0.98x。
+`dtime=4.5` 时实测：`hfdamping=0` → 1.01x，`=2` → 1.00x，`=5` → 0.99x，`=8` → 0.98x。
 
 实现要点：
 
@@ -146,9 +159,8 @@ GlobalToneFX.exe --disable-autostart    # 关自启
 3. **全局生效需要装 Equalizer APO（管理员）**——本程序只生成配置，不装驱动。
 4. **WASAPI 独占 / ASIO / 部分游戏**会绕过系统 APO，不生效（Windows 机制）。
 5. 机器上若同时装了其他音效驱动（Nahimic、Dolby、DTS 等），可能叠加或冲突，建议只留一个。
-6. **均衡器的全自动提取在部分客户端版本上不可靠**（合成事件会「慢一拍」），
-   环境音效实测 10/10 正常。均衡器建议用 `--watch-presets`。
+6. 预设自动提取依赖客户端界面，改版后可能失效，请用 `--watch-presets` 兜底。
 
 ## 许可
 
-代码 MIT。预设参数是使用者在自己机器上生成的运行时数据，不在本仓库内，也不在本许可范围内。
+代码 MIT。预设参数是运行时数据，不在本许可范围内。

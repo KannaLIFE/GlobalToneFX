@@ -9,7 +9,22 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        // 预设不在仓库里，启动时从本地文件载入（没有就空着，界面会提示先跑提取脚本）
+        // 语言：--lang 优先，其次本地设置文件，最后跟随系统
+        string forcedLang = null;
+        var rest = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i].Equals("--lang", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+            {
+                forcedLang = args[++i];
+                continue;
+            }
+            rest.Add(args[i]);
+        }
+        Loc.Init(forcedLang);
+        args = rest.ToArray();
+
+        // 预设：优先用本地提取的文件，没有就用内置的
         Presets.Reload();
 
         if (args.Length > 0)

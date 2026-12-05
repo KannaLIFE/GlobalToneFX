@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+
+namespace GlobalToneFX;
+
+/// <summary>
+/// 界面多语言。只覆盖 UI 文案；命令行输出保持中文。
+///
+/// 语言优先级：命令行 --lang &gt; 本地设置文件 lang.txt &gt; 系统 UI 语言。
+/// </summary>
+public static class Loc
+{
+    /// <summary>当前语言："zh" 或 "en"。</summary>
+    public static string Lang { get; private set; } = "zh";
+
+    public static bool IsEnglish => Lang == "en";
+
+    static string LangFile => Path.Combine(AppPaths.DataDir, "lang.txt");
+
+    // key -> (中文, English)
+    static readonly Dictionary<string, (string Zh, string En)> Map = new()
+    {
+        // 窗口 / 托盘
+        ["app.title"] = ("GlobalToneFX 全局音效处理器", "GlobalToneFX — System-wide Audio Effects"),
+        ["tray.open"] = ("打开控制面板", "Open Control Panel"),
+        ["tray.autostart"] = ("开机自启", "Start with Windows"),
+        ["tray.exit"] = ("退出", "Exit"),
+        ["tray.language"] = ("语言 / Language", "Language / 语言"),
+
+        // 总开关
+        ["main.global"] = ("全局音效（取消勾选 = 旁路，用于 A/B 对比）",
+                           "Global effects (unchecked = bypass, for A/B comparison)"),
+
+        // 均衡器
+        ["section.eq"] = ("均衡器（10 段，31Hz ~ 16kHz）", "Equalizer (10 bands, 31 Hz – 16 kHz)"),
+        ["eq.enable"] = ("启用均衡器", "Enable equalizer"),
+        ["preset.label"] = ("预设：", "Preset:"),
+        ["preset.none"] = ("（未载入预设）", "(no presets loaded)"),
+
+        // 增强音效
+        ["section.se"] = ("增强音效", "Enhancement"),
+        ["se.enable"] = ("启用增强音效", "Enable enhancement"),
+        ["se.bass"] = ("低音", "Bass"),
+        ["se.treble"] = ("高音", "Treble"),
+        ["se.presence"] = ("环绕深度", "Presence"),
+
+        // 环境音效
+        ["section.rvb"] = ("环境音效（混响）", "Environment (reverb)"),
+        ["rvb.enable"] = ("启用混响", "Enable reverb"),
+        ["rvb.wet"] = ("混响音量", "Reverb level"),
+        ["rvb.decay"] = ("混响时长", "Reverb decay"),
+
+        // 按钮
+        ["btn.apply"] = ("应用到全局", "Apply globally"),
+        ["btn.restart"] = ("重启音频服务（需管理员）", "Restart audio service (admin)"),
+        ["btn.reset"] = ("恢复默认参数", "Reset to defaults"),
+
+        // 提示与状态
+        ["hint.text"] = ("提示：选预设或调滑块后点「应用到全局」，再点「重启音频服务」生效。",
+                         "Tip: pick a preset or move a slider, click \"Apply globally\", then \"Restart audio service\"."),
+        ["status.applied"] = ("已写入配置", "Config written"),
+        ["status.applied.reverb"] = ("并重建混响 IR。", ", reverb IR rebuilt."),
+        ["status.need.restart"] = ("再点「重启音频服务」生效。", "Click \"Restart audio service\" to take effect."),
+        ["status.failed"] = ("应用失败: ", "Apply failed: "),
+        ["status.restarting"] = ("已请求重启音频服务，声音会断 1~2 秒后恢复。",
+                                 "Audio service restart requested; sound drops for 1–2 s."),
+        ["msg.elevation"] = ("已取消提权。请手动重启音频服务：任务管理器 → 服务 → Windows Audio → 重启。",
+                             "Elevation cancelled. Restart manually: Task Manager → Services → Windows Audio → Restart."),
+        ["msg.title"] = ("提示", "Notice"),
+        ["status.se.note"] = ("  注：环绕深度/强度目前仅记录参数，全局端暂未映射（需立体声处理）。",
+                              "  Note: presence is mapped to a 3 kHz shelf; stereo spread is not implemented."),
+        ["status.presets"] = ("预设来源：", "Preset source: "),
+    };
+
+    public static string T(string key) =>
+        Map.TryGetValue(key, out var v) ? (IsEnglish ? v.En : v.Zh) : key;
+
+    /// <summary>带参数的格式化（强制 InvariantCulture，避免小数逗号）。</summary>
+    public static string F(string key, params object[] args) =>
+        string.Format(CultureInfo.InvariantCulture, T(key), args);
+
+    /// <summary>按优先级决定初始语言。</summary>
+    public static void Init(string forced = null)
+    {
+        if (!string.IsNullOrWhiteSpace(forced))
+        {
+            Set(forced, persist: false);
+            return;
+        }
+
+        try
+        {
+            if (File.Exists(LangFile))
+            {
+                var saved = File.ReadAllText(LangFile, Encoding.UTF8).Trim();
+                if (saved == "zh" || saved == "en") { Lang = saved; return; }
+            }
+        }
+        catch { }
+
+        Lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "zh" : "en";
+    }
+
+    public static void Set(string lang, bool persist = true)
+    {
+        Lang = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "zh";
+        if (!persist) return;
+        try
+        {
+            AppPaths.Ensure();
+            File.WriteAllText(LangFile, Lang, new UTF8Encoding(false));
+        }
+        catch { }
+    }
+
+    public static void Toggle() => Set(IsEnglish ? "zh" : "en");
+}

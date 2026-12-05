@@ -64,90 +64,129 @@ public static class Presets
         Eq = Array.Empty<EqPreset>();
         Env = Array.Empty<EnvPreset>();
 
+        // 1) 优先用使用者自己提取出来的文件
+        if (File.Exists(FilePath))
+        {
+            try
+            {
+                if (LoadFrom(File.ReadAllText(FilePath, Encoding.UTF8)))
+                {
+                    Source = FilePath;
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                LastError = Path.GetFileName(FilePath) + ": " + ex.Message;
+            }
+        }
+
+        // 2) 回退到程序内置的预设（随 exe 打包）
         try
         {
-            if (!File.Exists(FilePath))
+            var asm = typeof(Presets).Assembly;
+            using var stream = asm.GetManifestResourceStream("GlobalToneFX.presets.json");
+            if (stream != null)
             {
-                LastError = "尚未生成本地预设文件：" + FilePath;
-                return false;
-            }
-
-            using var doc = JsonDocument.Parse(File.ReadAllText(FilePath, Encoding.UTF8));
-            var root = doc.RootElement;
-
-            var eqList = new List<EqPreset>();
-            if (root.TryGetProperty("eqPresets", out var eqs) && eqs.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var e in eqs.EnumerateArray())
+                using var sr = new StreamReader(stream, Encoding.UTF8);
+                if (LoadFrom(sr.ReadToEnd()))
                 {
-                    var p = new EqPreset { Name = Str(e, "name") };
-                    if (e.TryGetProperty("gains", out var g) && g.ValueKind == JsonValueKind.Array)
-                    {
-                        var buf = new double[10];
-                        int i = 0;
-                        foreach (var v in g.EnumerateArray())
-                            if (i < 10 && v.ValueKind == JsonValueKind.Number) buf[i++] = v.GetDouble();
-                        p.Gains = buf;
-                    }
-                    p.Bass = Num(e, "bass");
-                    p.Treble = Num(e, "treble");
-                    p.BtOn = e.TryGetProperty("btOn", out var bt) && bt.ValueKind == JsonValueKind.True;
-                    if (!string.IsNullOrEmpty(p.Name)) eqList.Add(p);
+                    Source = "内置（内嵌资源）";
+                    return true;
                 }
             }
-
-            var envList = new List<EnvPreset>();
-            if (root.TryGetProperty("envPresets", out var envs) && envs.ValueKind == JsonValueKind.Array)
+            else if (string.IsNullOrEmpty(LastError))
             {
-                foreach (var e in envs.EnumerateArray())
-                {
-                    var p = new EnvPreset
-                    {
-                        Name = Str(e, "name"),
-                        PreDelayMs = Num(e, "predelayMs"),
-                        DecaySec = Num(e, "decaySec"),
-                        HfDamping = Num(e, "hfDamping"),
-                        Density = Num(e, "density"),
-                        RShape = Num(e, "rshape"),
-                        Diffusion = Num(e, "diffusion"),
-                        SWidth = Num(e, "stereoWidth"),
-                        ErPattern = Num(e, "erPattern"),
-                        ErRsize = Num(e, "erRsize"),
-                        ErSdelay = Num(e, "erSdelay"),
-                        DryDb = Num(e, "dryDb"),
-                        ErDb = Num(e, "erDb"),
-                        WetDb = Num(e, "wetDb"),
-                    };
-
-                    if (e.TryGetProperty("tc", out var tc) && tc.ValueKind == JsonValueKind.Array)
-                    {
-                        var bands = new List<EffectsParams.TcBand>();
-                        foreach (var b in tc.EnumerateArray())
-                        {
-                            bands.Add(new EffectsParams.TcBand
-                            {
-                                Curve = (int)Num(b, "curve"),
-                                Freq = Num(b, "freq"),
-                                GainDb = Num(b, "gainDb"),
-                                Q = Num(b, "q"),
-                            });
-                        }
-                        p.Tc = bands.ToArray();
-                    }
-
-                    if (!string.IsNullOrEmpty(p.Name)) envList.Add(p);
-                }
+                LastError = "内置预设资源缺失";
             }
-
-            Eq = eqList.ToArray();
-            Env = envList.ToArray();
-            return Loaded;
         }
         catch (Exception ex)
         {
-            LastError = ex.Message;
-            return false;
+            LastError = "内置预设读取失败: " + ex.Message;
         }
+
+        if (string.IsNullOrEmpty(LastError))
+            LastError = "没有可用的预设（本地文件不存在，内置资源也不可用）";
+        return false;
+    }
+
+    /// <summary>当前预设的来源说明：本地文件路径，或「内置（内嵌资源）」。</summary>
+    public static string Source { get; private set; } = "";
+
+    static bool LoadFrom(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        var eqList = new List<EqPreset>();
+        if (root.TryGetProperty("eqPresets", out var eqs) && eqs.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var e in eqs.EnumerateArray())
+            {
+                var p = new EqPreset { Name = Str(e, "name") };
+                if (e.TryGetProperty("gains", out var g) && g.ValueKind == JsonValueKind.Array)
+                {
+                    var buf = new double[10];
+                    int i = 0;
+                    foreach (var v in g.EnumerateArray())
+                        if (i < 10 && v.ValueKind == JsonValueKind.Number) buf[i++] = v.GetDouble();
+                    p.Gains = buf;
+                }
+                p.Bass = Num(e, "bass");
+                p.Treble = Num(e, "treble");
+                p.BtOn = e.TryGetProperty("btOn", out var bt) && bt.ValueKind == JsonValueKind.True;
+                if (!string.IsNullOrEmpty(p.Name)) eqList.Add(p);
+            }
+        }
+
+        var envList = new List<EnvPreset>();
+        if (root.TryGetProperty("envPresets", out var envs) && envs.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var e in envs.EnumerateArray())
+            {
+                var p = new EnvPreset
+                {
+                    Name = Str(e, "name"),
+                    PreDelayMs = Num(e, "predelayMs"),
+                    DecaySec = Num(e, "decaySec"),
+                    HfDamping = Num(e, "hfDamping"),
+                    Density = Num(e, "density"),
+                    RShape = Num(e, "rshape"),
+                    Diffusion = Num(e, "diffusion"),
+                    SWidth = Num(e, "stereoWidth"),
+                    ErPattern = Num(e, "erPattern"),
+                    ErRsize = Num(e, "erRsize"),
+                    ErSdelay = Num(e, "erSdelay"),
+                    DryDb = Num(e, "dryDb"),
+                    ErDb = Num(e, "erDb"),
+                    WetDb = Num(e, "wetDb"),
+                };
+
+                if (e.TryGetProperty("tc", out var tc) && tc.ValueKind == JsonValueKind.Array)
+                {
+                    var bands = new List<EffectsParams.TcBand>();
+                    foreach (var b in tc.EnumerateArray())
+                    {
+                        bands.Add(new EffectsParams.TcBand
+                        {
+                            Curve = (int)Num(b, "curve"),
+                            Freq = Num(b, "freq"),
+                            GainDb = Num(b, "gainDb"),
+                            Q = Num(b, "q"),
+                        });
+                    }
+                    p.Tc = bands.ToArray();
+                }
+
+                if (!string.IsNullOrEmpty(p.Name)) envList.Add(p);
+            }
+        }
+
+        if (eqList.Count == 0 && envList.Count == 0) return false;
+
+        Eq = eqList.ToArray();
+        Env = envList.ToArray();
+        return true;
     }
 
     static string Str(JsonElement e, string name)

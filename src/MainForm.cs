@@ -42,7 +42,7 @@ public class MainForm : Form
 
     void BuildUi()
     {
-        Text = "GlobalToneFX 全局音效处理器";
+        Text = Loc.T("app.title");
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1040, 900);
         MinimumSize = new Size(760, 620);
@@ -61,19 +61,19 @@ public class MainForm : Form
         };
         Controls.Add(root);
 
-        chkGlobal = new CheckBox { Text = "全局音效（取消勾选 = 旁路，用于 A/B 对比）", AutoSize = true, Checked = p.GlobalEnabled, Font = BoldFont, Margin = new Padding(0, 0, 0, 10) };
+        chkGlobal = new CheckBox { Text = Loc.T("main.global"), AutoSize = true, Checked = p.GlobalEnabled, Font = BoldFont, Margin = new Padding(0, 0, 0, 10) };
         chkGlobal.CheckedChanged += (s, e) => { if (!loading) { p.GlobalEnabled = chkGlobal.Checked; ApplyNow(); } };
         root.Controls.Add(chkGlobal);
 
         // ---------- 均衡器 ----------
-        root.Controls.Add(SectionTitle("均衡器（10 段，31Hz ~ 16kHz）"));
-        chkEq = new CheckBox { Text = "启用均衡器", AutoSize = true, Checked = p.EqOn, Margin = new Padding(4, 0, 4, 4) };
+        root.Controls.Add(SectionTitle(Loc.T("section.eq")));
+        chkEq = new CheckBox { Text = Loc.T("eq.enable"), AutoSize = true, Checked = p.EqOn, Margin = new Padding(4, 0, 4, 4) };
         root.Controls.Add(chkEq);
 
         var eqComboRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, 0, 0, 6) };
-        eqComboRow.Controls.Add(new Label { Text = "预设：", AutoSize = true, Margin = new Padding(0, 6, 6, 0) });
+        eqComboRow.Controls.Add(new Label { Text = Loc.T("preset.label"), AutoSize = true, Margin = new Padding(0, 6, 6, 0) });
         comboEq = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Font = UIFont };
-        comboEq.Items.AddRange(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { "（未载入预设）" });
+        comboEq.Items.AddRange(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { Loc.T("preset.none") });
         comboEq.Enabled = Presets.Eq.Length > 0;
         comboEq.SelectedIndexChanged += OnEqPresetChanged;
         eqComboRow.Controls.Add(comboEq);
@@ -89,30 +89,30 @@ public class MainForm : Form
         root.Controls.Add(eqFlow);
 
         // ---------- 增强音效 ----------
-        root.Controls.Add(SectionTitle("增强音效"));
-        chkSe = new CheckBox { Text = "启用增强音效", AutoSize = true, Checked = p.SeOn, Margin = new Padding(4, 0, 4, 6) };
+        root.Controls.Add(SectionTitle(Loc.T("section.se")));
+        chkSe = new CheckBox { Text = Loc.T("se.enable"), AutoSize = true, Checked = p.SeOn, Margin = new Padding(4, 0, 4, 6) };
         root.Controls.Add(chkSe);
-        root.Controls.Add(BuildSliderRow("低音", -12, 12, out barBass, out lblBass, OnBassChanged, ""));
-        root.Controls.Add(BuildSliderRow("高音", -12, 12, out barTreble, out lblTreble, OnTrebleChanged, ""));
-        root.Controls.Add(BuildSliderRow("环绕深度", 0, 100, out barDepth, out lblDepth, OnDepthChanged, "%"));
+        root.Controls.Add(BuildSliderRow(Loc.T("se.bass"), -12, 12, out barBass, out lblBass, OnBassChanged, ""));
+        root.Controls.Add(BuildSliderRow(Loc.T("se.treble"), -12, 12, out barTreble, out lblTreble, OnTrebleChanged, ""));
+        root.Controls.Add(BuildSliderRow(Loc.T("se.presence"), 0, 100, out barDepth, out lblDepth, OnDepthChanged, "%"));
         // 环绕强度（stereoizer）需要 M/S 矩阵处理，Equalizer APO 配置语言做不到，故不提供该项。
 
         // ---------- 环境音效 ----------
-        root.Controls.Add(SectionTitle("环境音效（混响）"));
-        chkReverb = new CheckBox { Text = "启用混响", AutoSize = true, Checked = p.ReverbOn, Margin = new Padding(4, 0, 4, 4) };
+        root.Controls.Add(SectionTitle(Loc.T("section.rvb")));
+        chkReverb = new CheckBox { Text = Loc.T("rvb.enable"), AutoSize = true, Checked = p.ReverbOn, Margin = new Padding(4, 0, 4, 4) };
         root.Controls.Add(chkReverb);
 
         var envComboRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, 0, 0, 6) };
-        envComboRow.Controls.Add(new Label { Text = "预设：", AutoSize = true, Margin = new Padding(0, 6, 6, 0) });
+        envComboRow.Controls.Add(new Label { Text = Loc.T("preset.label"), AutoSize = true, Margin = new Padding(0, 6, 6, 0) });
         comboEnv = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Font = UIFont };
-        comboEnv.Items.AddRange(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { "（未载入预设）" });
+        comboEnv.Items.AddRange(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { Loc.T("preset.none") });
         comboEnv.Enabled = Presets.Env.Length > 0;
         comboEnv.SelectedIndexChanged += OnEnvPresetChanged;
         envComboRow.Controls.Add(comboEnv);
         root.Controls.Add(envComboRow);
 
-        root.Controls.Add(BuildSliderRow("混响音量", -400, 0, out barWet, out lblWet, OnWetChanged, "dB"));
-        root.Controls.Add(BuildSliderRow("混响时长", 5, 100, out barDecay, out lblDecay, OnDecayChanged, "s"));
+        root.Controls.Add(BuildSliderRow(Loc.T("rvb.wet"), -400, 0, out barWet, out lblWet, OnWetChanged, "dB"));
+        root.Controls.Add(BuildSliderRow(Loc.T("rvb.decay"), 5, 100, out barDecay, out lblDecay, OnDecayChanged, "s"));
 
         // ---------- 按钮 ----------
         var btnRow = new FlowLayoutPanel
@@ -121,11 +121,11 @@ public class MainForm : Form
             FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
             Margin = new Padding(0, 12, 0, 6)
         };
-        var btnApply = new Button { Text = "应用到全局", AutoSize = true, Font = BoldFont, BackColor = Color.FromArgb(45, 120, 210), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Margin = new Padding(0, 0, 10, 0) };
+        var btnApply = new Button { Text = Loc.T("btn.apply"), AutoSize = true, Font = BoldFont, BackColor = Color.FromArgb(45, 120, 210), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Margin = new Padding(0, 0, 10, 0) };
         btnApply.Click += (s, e) => ApplyNow();
-        var btnRestart = new Button { Text = "重启音频服务（需管理员）", AutoSize = true, Margin = new Padding(0, 0, 10, 0) };
+        var btnRestart = new Button { Text = Loc.T("btn.restart"), AutoSize = true, Margin = new Padding(0, 0, 10, 0) };
         btnRestart.Click += (s, e) => RestartAudioService();
-        var btnReset = new Button { Text = "恢复默认参数", AutoSize = true };
+        var btnReset = new Button { Text = Loc.T("btn.reset"), AutoSize = true };
         btnReset.Click += (s, e) => { p = EffectsParams.Default(); LoadToUi(); ApplyNow(); };
         btnRow.Controls.Add(btnApply);
         btnRow.Controls.Add(btnRestart);
@@ -134,7 +134,7 @@ public class MainForm : Form
 
         status = new Label
         {
-            Text = "提示：选预设或调滑块后点「应用到全局」，再点「重启音频服务」生效。",
+            Text = Loc.T("hint.text"),
             AutoSize = true, MaximumSize = new Size(880, 0), Margin = new Padding(0, 6, 0, 0)
         };
         root.Controls.Add(status);
@@ -312,13 +312,13 @@ public class MainForm : Form
             p.Save();
             ApoConfig.Apply(p, IrRenderer.DefaultSampleRate);
             string extra = p.SeOn && p.SePresence != 0
-                ? "  注：环绕深度/强度目前仅记录参数，全局端暂未映射（需立体声处理）。"
+                ? Loc.T("status.se.note")
                 : "";
-            status.Text = "已写入配置" + (p.ReverbOn ? " 并重建混响 IR。" : "。") + "  再点「重启音频服务」生效。" + extra;
+            status.Text = Loc.T("status.applied") + (p.ReverbOn ? Loc.T("status.applied.reverb") : ".") + "  " + Loc.T("status.need.restart") + extra;
         }
         catch (Exception ex)
         {
-            status.Text = "应用失败: " + ex.Message;
+            status.Text = Loc.T("status.failed") + ex.Message;
         }
     }
 
@@ -330,12 +330,12 @@ public class MainForm : Form
                 "-NoProfile -Command \"Restart-Service Audiosrv -Force; Start-Sleep 1; Get-Service Audiosrv | Select-Object Name,Status\"")
             { UseShellExecute = true, Verb = "runas" };
             Process.Start(psi);
-            status.Text = "已请求重启音频服务，声音会断 1~2 秒后恢复。";
+            status.Text = Loc.T("status.restarting");
         }
         catch
         {
-            MessageBox.Show("已取消提权。请手动重启音频服务：任务管理器 → 服务 → Windows Audio → 重启。",
-                "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(Loc.T("msg.elevation"),
+                Loc.T("msg.title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

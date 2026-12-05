@@ -21,19 +21,30 @@ public static class TrayApp
         };
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("打开控制面板", null, (s, e) => ShowForm());
+        menu.Items.Add(Loc.T("tray.open"), null, (s, e) => ShowForm());
         menu.Items.Add(new ToolStripSeparator());
 
-        var auto = new ToolStripMenuItem("开机自启") { Checked = Autostart.Enabled, CheckOnClick = true };
+        var auto = new ToolStripMenuItem(Loc.T("tray.autostart")) { Checked = Autostart.Enabled, CheckOnClick = true };
         auto.Click += (s, e) => { Autostart.Set(auto.Checked); auto.Checked = Autostart.Enabled; };
         menu.Items.Add(auto);
+
+        // 语言切换（重启后生效更彻底，这里就地刷新托盘文字）
+        var langMenu = new ToolStripMenuItem(Loc.T("tray.language"));
+        var zhItem = new ToolStripMenuItem("中文") { Checked = !Loc.IsEnglish };
+        var enItem = new ToolStripMenuItem("English") { Checked = Loc.IsEnglish };
+        zhItem.Click += (s, e) => { Loc.Set("zh"); SetTrayText(); zhItem.Checked = true; enItem.Checked = false; };
+        enItem.Click += (s, e) => { Loc.Set("en"); SetTrayText(); zhItem.Checked = false; enItem.Checked = true; };
+        langMenu.DropDownItems.Add(zhItem);
+        langMenu.DropDownItems.Add(enItem);
+        menu.Items.Add(langMenu);
+
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("退出", null, (s, e) => Exit());
+        menu.Items.Add(Loc.T("tray.exit"), null, (s, e) => Exit());
 
         tray = new NotifyIcon
         {
             Icon = CreateIcon(),
-            Text = "GlobalToneFX 全局音效处理器",
+            Text = Loc.T("app.title"),
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -45,6 +56,13 @@ public static class TrayApp
         try { ApoConfig.Apply(EffectsParams.Load(), IrRenderer.DefaultSampleRate); } catch { }
 
         Application.Run();
+    }
+
+    /// <summary>切换语言后刷新托盘与窗口标题。</summary>
+    static void SetTrayText()
+    {
+        try { if (tray != null) tray.Text = Loc.T("app.title"); } catch { }
+        try { if (form != null) form.Text = Loc.T("app.title"); } catch { }
     }
 
     public static void ShowForm()
