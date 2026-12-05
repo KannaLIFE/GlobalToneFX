@@ -53,6 +53,15 @@ public static class Loc
                          "Presets loaded: {0} equalizer / {1} environment."),
         ["preset.failed"] = ("预设载入失败：", "Failed to load presets: "),
 
+        // Equalizer APO 接入状态
+        ["apo.missing"] = ("未检测到 Equalizer APO —— 它是全局音效的引擎，需要先安装（见 README 第 1 步）。",
+                           "Equalizer APO was not found. It is the engine that applies these effects system-wide — install it first (see Step 1 in the README)."),
+        ["apo.notlinked"] = ("Equalizer APO 还没接入 —— 不接入的话，这里调什么都没用。",
+                             "Equalizer APO is not wired up yet — without this step, nothing you change here takes effect."),
+        ["apo.link.button"] = ("一键接入（需管理员）", "Connect now (needs admin)"),
+        ["apo.linking"] = ("正在请求管理员权限并写入配置…", "Requesting administrator rights and writing the config…"),
+        ["apo.linked"] = ("已接入 Equalizer APO。", "Connected to Equalizer APO."),
+
         // 增强音效
         ["section.se"] = ("增强音效", "Enhancement"),
         ["se.enable"] = ("启用增强音效", "Enable enhancement"),

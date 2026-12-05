@@ -64,6 +64,19 @@ jobs:
           if (-not ($log -match '来源: 内置')) { throw "载入的不是内置那一份" }
           Write-Host "OK：干净环境载入 23 + 10，来源=内置"
 
+      # 回归防线：runner 上没装 Equalizer APO，--apo-status 必须优雅降级而不是崩掉。
+      - name: APO 接入探测（未安装时不应报错）
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
+          $p = Start-Process -FilePath $exe -ArgumentList '--apo-status' -Wait -PassThru
+          Write-Host "exit=$($p.ExitCode)"
+          $log = Get-Content "$env:GTFX_DATA\cli_result.txt" -Encoding UTF8
+          $log | Write-Host
+          if ($p.ExitCode -ne 0) { throw "--apo-status 退出码非 0 (exit $($p.ExitCode))" }
+          if (-not ($log -match 'equalizerapo 已安装')) { throw "--apo-status 输出不完整" }
+          Write-Host "OK：未安装 APO 时正常返回"
+
       - name: 自包含打包
         shell: pwsh
         run: |

@@ -50,7 +50,10 @@ Windows 本身没有系统级均衡器。要在系统层处理所有音频，只
 
 ### 第 2 步：把本程序的配置接进去（需管理员，一次性）
 
-在 `C:\Program Files\EqualizerAPO\config\config.txt` 末尾加一行：
+**最省事的方式**：打开程序面板，顶部会显示「Equalizer APO 还没接入」，点右边的
+**「一键接入（需管理员）」**，在 UAC 弹窗里点是——它会自己把该写的行写进去。
+
+想手动来的话，在 `C:\Program Files\EqualizerAPO\config\config.txt` 末尾加一行：
 
 ```txt
 Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
@@ -94,6 +97,15 @@ GlobalToneFX.exe --watch-presets 300
 
 > 内置的是**参数**——10 个增益值、混响时长这类数值，不含音频素材、界面素材或任何厂商的程序文件。
 > 混响由本项目自己合成脉冲响应实现。
+
+## 削波
+
+均衡器把某些频段抬起来，抬多了就会过 0 dBFS 削波（听感上是破音）。所以每次应用时，程序
+会把当前的整条滤波链（10 段峰值 + 低架 + 高架）在 10 Hz ~ 22 kHz 上扫一遍，算出**实际合
+成峰值**，再写一条等量的负增益 `Preamp` 把它抵消掉——抬头多少就压多少，输出不会越界。
+
+峰值旁边的注释会写在配置里，比如 `Preamp: -10.61 dB` 对应 `# 链路峰值 +10.61 dB`，对不上
+就说明配置被改过。
 
 ## 语言
 

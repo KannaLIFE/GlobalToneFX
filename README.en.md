@@ -51,7 +51,10 @@ Download from the [official release page](https://sourceforge.net/projects/equal
 
 ### Step 2 — hook this app's config in (admin, one time)
 
-Append one line to `C:\Program Files\EqualizerAPO\config\config.txt`:
+**Easiest way:** open the panel. It shows “Equalizer APO is not wired up yet” — click
+**“Connect now (needs admin)”** and accept the UAC prompt. It writes the line for you.
+
+To do it by hand, append one line to `C:\Program Files\EqualizerAPO\config\config.txt`:
 
 ```txt
 Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
@@ -99,6 +102,17 @@ GlobalToneFX.exe --watch-presets 300
 
 > What is bundled is **parameters** — ten gain values, decay times and similar numbers — not audio or
 > UI assets, and not any vendor's program files. The reverb is rendered from our own impulse responses.
+
+## Clipping
+
+An equalizer lifts bands, and lifting them far enough pushes the signal past 0 dBFS — audible as
+distortion. So on every apply, the app sweeps the **whole** filter chain (ten peaking bands plus the
+low and high shelf) from 10 Hz to 22 kHz, takes the actual combined peak, and writes an equal negative
+`Preamp` to cancel it. Whatever it lifts, it also pulls back by the same amount; the output never
+crosses full scale.
+
+The peak is recorded in the config next to the value — `Preamp: -10.61 dB` sits above
+`# 链路峰值 +10.61 dB`. If those two disagree, the file was edited by hand.
 
 ## Language
 

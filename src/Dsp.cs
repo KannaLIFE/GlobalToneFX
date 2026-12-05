@@ -33,6 +33,23 @@ public sealed class Biquad
         return y;
     }
 
+    /// <summary>该滤波器在频率 f 处的幅度响应 |H(e^jω)|（线性，不是 dB）。</summary>
+    public double MagnitudeAt(double fs, double f)
+    {
+        double w = 2 * Math.PI * f / fs;
+        double c1 = Math.Cos(w), s1 = Math.Sin(w);
+        double c2 = Math.Cos(2 * w), s2 = Math.Sin(2 * w);
+
+        double numRe = b0 + b1 * c1 + b2 * c2;
+        double numIm = -(b1 * s1 + b2 * s2);
+        double denRe = 1 + a1 * c1 + a2 * c2;
+        double denIm = -(a1 * s1 + a2 * s2);
+
+        double num = Math.Sqrt(numRe * numRe + numIm * numIm);
+        double den = Math.Sqrt(denRe * denRe + denIm * denIm);
+        return num / Math.Max(1e-12, den);
+    }
+
     public static Biquad Peaking(double fs, double f0, double q, double gainDb)
     {
         double A = Math.Pow(10, gainDb / 40.0);
@@ -405,22 +422,29 @@ public static class WavWriter
     {
         int n = left.Length;
         int dataLen = n * 2 * 4;
-        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write);
-        using var bw = new BinaryWriter(fs);
-        bw.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
-        bw.Write(36 + dataLen);
-        bw.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
-        bw.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
-        bw.Write(16);
-        bw.Write((short)3);            // WAVE_FORMAT_IEEE_FLOAT
-        bw.Write((short)2);            // stereo
-        bw.Write(sampleRate);
-        bw.Write(sampleRate * 2 * 4);  // byte rate
-        bw.Write((short)(2 * 4));      // block align
-        bw.Write((short)32);           // bits per sample
-        bw.Write(System.Text.Encoding.ASCII.GetBytes("data"));
-        bw.Write(dataLen);
-        for (int i = 0; i < n; i++) { bw.Write(left[i]); bw.Write(right[i]); }
+
+        // 先在内存里拼出完整文件，再一次性原子替换：
+        // 写到一半崩溃留下半个 WAV 的话，Convolution 会加载失败。
+        using var ms = new MemoryStream(44 + dataLen);
+        using (var bw = new BinaryWriter(ms, System.Text.Encoding.ASCII, leaveOpen: true))
+        {
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+            bw.Write(36 + dataLen);
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
+            bw.Write(16);
+            bw.Write((short)3);            // WAVE_FORMAT_IEEE_FLOAT
+            bw.Write((short)2);            // stereo
+            bw.Write(sampleRate);
+            bw.Write(sampleRate * 2 * 4);  // byte rate
+            bw.Write((short)(2 * 4));      // block align
+            bw.Write((short)32);           // bits per sample
+            bw.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+            bw.Write(dataLen);
+            for (int i = 0; i < n; i++) { bw.Write(left[i]); bw.Write(right[i]); }
+        }
+
+        FileUtil.WriteAllBytesAtomic(path, ms.ToArray());
     }
 }
 

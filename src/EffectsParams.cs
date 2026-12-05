@@ -106,6 +106,6 @@ public class EffectsParams
     {
         AppPaths.Ensure();
         var opt = new JsonSerializerOptions { WriteIndented = true };
-        File.WriteAllText(AppPaths.ParamsFile, JsonSerializer.Serialize(this, opt));
+        FileUtil.WriteAllTextAtomic(AppPaths.ParamsFile, JsonSerializer.Serialize(this, opt));
     }
 }

@@ -24,8 +24,13 @@ static class Program
         Loc.Init(forcedLang);
         args = rest.ToArray();
 
-        // 预设：只从本地提取文件读，仓库里没有任何预设数据
+        // 预设：优先用本地提取文件，没有就用内置的
         Presets.Reload();
+
+        // 提权写入 Equalizer APO 的 config.txt。这条路径不挂控制台，也不走通用分发，
+        // 失败信息通过退出码回传给调用方（GUI 会重新读文件确认结果）。
+        if (args.Length > 0 && args[0].Equals("--link-apo", StringComparison.OrdinalIgnoreCase))
+            return ApoLinker.Link();
 
         if (args.Length > 0)
         {
@@ -143,9 +148,17 @@ static class Program
                 return CdpProbe(args.Length > 1 ? args[1] : "document.title");
             case "--list-presets":
                 return ListPresets();
+            case "--apo-status":
+                Cli.WriteLine("equalizerapo 已安装: " + ApoLinker.Installed);
+                Cli.WriteLine("配置文件: " + ApoLinker.ApoConfigFile);
+                Cli.WriteLine("已接入: " + ApoLinker.IsLinked());
+                return 0;
             default:
-                Cli.WriteLine("用法: --selftest | --render-ir [out.wav] | --write-config | --enable-autostart | --disable-autostart | --path | " +
-                              "--dump-ncae [file-or-dir] | --measure-reverb [dtime] [hfdamping] | --extract-presets [--no-restore] [--no-launch] | --watch-presets [秒]");
+                Cli.WriteLine("用法: --selftest | --render-ir [out.wav] | --write-config | --list-presets | --apo-status | " +
+                              "--enable-autostart | --disable-autostart | --path | " +
+                              "--dump-ncae [file-or-dir] | --measure-reverb [dtime] [hfdamping] | " +
+                              "--extract-presets [--no-restore] [--no-launch] | --watch-presets [秒]");
+                Cli.WriteLine("      --link-apo（需要管理员，由界面自动调用）");
                 return 1;
         }
     }

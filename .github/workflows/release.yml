@@ -59,6 +59,7 @@ jobs:
             - `*-self-contained.exe`：约 108 MB，免装 .NET 运行时，双击即用
             - `*-framework.zip`：约 112 KB，需要 [.NET 9 桌面运行时](https://dotnet.microsoft.com/download/dotnet/9.0/runtime)
 
+            装好 Equalizer APO 之后打开本程序，面板顶部点「一键接入（需管理员）」即可，不用自己去 Program Files 里改配置文件。
             想换成自己客户端上的那一份，点面板顶部的「从客户端更新…」。
             安装与用法见 [README](https://github.com/KannaLIFE/GlobalToneFX#readme)。
           files: release/*

@@ -29,6 +29,8 @@ public class MainForm : Form
     Label lblPresetState;
     Label lblPresetPath;
     Button btnExtract;
+    Label lblApoState;
+    Button btnLinkApo;
     bool loading;
 
     static readonly Font UIFont = new Font("Microsoft YaHei UI", 11F);
@@ -70,6 +72,9 @@ public class MainForm : Form
 
         // ---------- 预设横幅（首次使用要提取一次） ----------
         root.Controls.Add(BuildPresetBanner());
+
+        // ---------- Equalizer APO 接入状态 ----------
+        root.Controls.Add(BuildApoBanner());
 
         // ---------- 均衡器 ----------
         root.Controls.Add(SectionTitle(Loc.T("section.eq")));
@@ -264,6 +269,89 @@ public class MainForm : Form
         }
 
         UpdatePresetBanner();
+    }
+
+    /// <summary>
+    /// Equalizer APO 接入条。没接上时音效永远不会生效，而手工去 Program Files 里
+    /// 改 config.txt 对普通用户来说等于劝退，所以给一个按钮直接代劳。
+    /// </summary>
+    Control BuildApoBanner()
+    {
+        var row = new FlowLayoutPanel
+        {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
+            Margin = new Padding(0, 0, 0, 10)
+        };
+        lblApoState = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(780, 0),
+            Margin = new Padding(0, 7, 12, 0)
+        };
+        btnLinkApo = new Button { Text = Loc.T("apo.link.button"), AutoSize = true, Margin = new Padding(0, 0, 0, 0) };
+        btnLinkApo.Click += OnLinkApoClicked;
+
+        row.Controls.Add(lblApoState);
+        row.Controls.Add(btnLinkApo);
+        UpdateApoBanner();
+        return row;
+    }
+
+    void UpdateApoBanner()
+    {
+        if (lblApoState == null || btnLinkApo == null) return;
+
+        if (!ApoLinker.Installed)
+        {
+            lblApoState.ForeColor = Color.FromArgb(165, 55, 45);
+            lblApoState.Text = Loc.T("apo.missing");
+            btnLinkApo.Visible = false;
+        }
+        else if (ApoLinker.IsLinked())
+        {
+            lblApoState.ForeColor = Color.FromArgb(30, 110, 60);
+            lblApoState.Text = Loc.T("apo.linked");
+            btnLinkApo.Visible = false;
+        }
+        else
+        {
+            lblApoState.ForeColor = Color.FromArgb(170, 100, 15);
+            lblApoState.Text = Loc.T("apo.notlinked");
+            btnLinkApo.Visible = true;
+        }
+    }
+
+    /// <summary>
+    /// 「一键接入」：用管理员身份重跑自己（--link-apo），由它把 Include 行写进
+    /// Equalizer APO 的 config.txt，回来后重新检测状态。
+    /// </summary>
+    async void OnLinkApoClicked(object sender, EventArgs e)
+    {
+        btnLinkApo.Enabled = false;
+        lblApoState.ForeColor = Color.FromArgb(28, 56, 110);
+        lblApoState.Text = Loc.T("apo.linking");
+        try
+        {
+            var psi = new ProcessStartInfo(Application.ExecutablePath, "--link-apo")
+            {
+                UseShellExecute = true,
+                Verb = "runas"          // 写 Program Files 需要管理员
+            };
+            using (var proc = Process.Start(psi))
+            {
+                if (proc != null) await Task.Run(() => proc.WaitForExit());
+            }
+        }
+        catch
+        {
+            // 用户取消了 UAC，或提权失败——下面重新检测状态即可
+        }
+        finally
+        {
+            btnLinkApo.Enabled = true;
+        }
+
+        UpdateApoBanner();
     }
 
     Panel BuildEqBand(int i)
