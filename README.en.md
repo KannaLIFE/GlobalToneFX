@@ -187,6 +187,21 @@ Implementation notes:
 5. Other audio drivers on the machine (Nahimic, Dolby, DTS, …) may stack or conflict — keep only one.
 6. Preset auto-extraction depends on the client's UI and may break after an update; use `--watch-presets` as a fallback.
 
+## Credits
+
+The `.ncae` format parser (`--dump-ncae`) was based on **format and algorithm facts** found in the
+following sources. The implementation here is independent: no text or code was copied or ported, so
+it is not a derivative work of either.
+
+- 洛璃, *[Reverse-engineering the NCAE audio-effect format](https://cialo.site/posts/ncae-reverse/)* — CC BY-NC-SA 4.0
+- [AllenHeartcore/audioeffect-ncm](https://github.com/AllenHeartcore/audioeffect-ncm) — GPL-3.0
+  (the open-source implementation listed at the end of that article; its code was not used here)
+
+Global engine: [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) (GPL-2.0). This project
+only generates the text config it reads — it does not contain, modify or redistribute Equalizer APO.
+
+> These credits **do not change** the MIT license of this project's code.
+
 ## License
 
 Code is MIT.

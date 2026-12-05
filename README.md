@@ -178,6 +178,20 @@ GlobalToneFX.exe --lang zh|en           # 指定界面语言
 5. 机器上若同时装了其他音效驱动（Nahimic、Dolby、DTS 等），可能叠加或冲突，建议只留一个。
 6. 预设自动提取依赖客户端界面，改版后可能失效，请用 `--watch-presets` 兜底。
 
+## 参考与致谢
+
+`.ncae` 格式解析（`--dump-ncae`）参考了下列资料里的**文件格式与算法事实**。
+代码为本项目独立实现，未复制或移植其文字与代码，因此不构成对上述作品的改编：
+
+- 洛璃《[逆向网易云音乐 NCAE 音效格式](https://cialo.site/posts/ncae-reverse/)》— CC BY-NC-SA 4.0
+- [AllenHeartcore/audioeffect-ncm](https://github.com/AllenHeartcore/audioeffect-ncm) — GPL-3.0
+  （上一篇文末列出的开源实现；本项目未直接使用其代码）
+
+全局音效引擎 [Equalizer APO](https://sourceforge.net/projects/equalizerapo/)（GPL-2.0）：
+本项目只生成它读取的配置文本，不包含、不修改、不分发它本身。
+
+> 以上致谢**不改变**本项目代码的 MIT 许可。
+
 ## 许可
 
 代码 MIT。
