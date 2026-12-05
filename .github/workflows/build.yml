@@ -44,24 +44,25 @@ jobs:
           $log | Select-Object -Last 12 | Write-Host
           if (-not ($log -match '通过')) { throw "混响衰减未达标" }
 
-      # 回归防线：仓库和程序都不允许内置预设。干净 runner 上没有 presets_extracted.json，
-      # --list-presets 必须失败（exit 1）。一旦能载入，说明又把预设塞进程序了。
-      - name: 确认程序不含内置预设
+      # 回归防线：内置预设必须真的能用。干净 runner 上没有 presets_extracted.json，
+      # 程序仍应载入 23 个均衡器 + 10 个环境音效（来源=内置）。
+      - name: 确认内置预设可用
         shell: pwsh
         run: |
-          if (Test-Path "src/presets.json") { throw "仓库里又出现了 src/presets.json" }
+          if (-not (Test-Path "src/presets.json")) { throw "src/presets.json 不见了" }
           $data = "$env:GTFX_DATA"
           if (Test-Path "$data\presets_extracted.json") {
-            throw "runner 上竟然存在 presets_extracted.json，这个检查的前提不成立了"
+            throw "runner 上存在 presets_extracted.json，会导致测的不是内置那份"
           }
           $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
           $p = Start-Process -FilePath $exe -ArgumentList '--list-presets' -Wait -PassThru
           Write-Host "exit=$($p.ExitCode)"
-          Get-Content "$data\cli_result.txt" -Encoding UTF8 | Write-Host
-          if ($p.ExitCode -ne 1) {
-            throw "干净环境居然载入到了预设——程序可能又内嵌了预设数据 (exit $($p.ExitCode))"
-          }
-          Write-Host "OK：干净环境载入失败，符合预期"
+          $log = Get-Content "$data\cli_result.txt" -Encoding UTF8
+          $log | Write-Host
+          if ($p.ExitCode -ne 0) { throw "干净环境载入预设失败 (exit $($p.ExitCode))" }
+          if (-not ($log -match '均衡器 23 个 / 环境音效 10 个')) { throw "内置预设数量不对" }
+          if (-not ($log -match '来源: 内置')) { throw "载入的不是内置那一份" }
+          Write-Host "OK：干净环境载入 23 + 10，来源=内置"
 
       - name: 自包含打包
         shell: pwsh

@@ -9,9 +9,14 @@
     <RootNamespace>GlobalToneFX</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <AssemblyTitle>GlobalToneFX</AssemblyTitle>
     <Description>System-wide audio effects (equalizer / reverb / enhancement) for Windows via Equalizer APO</Description>
   </PropertyGroup>
-  <!-- 本仓库不包含任何预设数据，故这里没有 EmbeddedResource 项。 -->
+  <ItemGroup>
+    <!-- 内置一份预设，保证下载即用；本地提取的文件优先于它。 -->
+    <EmbeddedResource Include="presets.json">
+      <LogicalName>GlobalToneFX.presets.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 </Project>

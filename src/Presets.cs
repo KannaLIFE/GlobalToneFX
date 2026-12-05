@@ -10,11 +10,12 @@ namespace GlobalToneFX;
 /// <summary>
 /// 预设库加载器。
 ///
-/// 本仓库**不包含任何预设数据**：预设参数属于其原始软件厂商，随仓库分发不合适。
-/// 使用者需要在自己机器上运行一次 <c>--extract-presets</c>（或 <c>--watch-presets</c>，
-/// 或界面上的「提取预设」按钮）生成本地文件，这里再把它读进来。
+/// 两条来源，优先级从高到低：
+///   1. 使用者自己提取出来的 presets_extracted.json（数据目录下）
+///   2. 随程序内置的 presets.json（嵌入资源）—— 保证下载即用
 ///
-/// 也就是说：程序本体只有「处理」能力，预设永远是使用者本机运行时产生的数据。
+/// 内置那份是音效**参数**（10 段增益、混响时长这类数值），不含任何厂商的程序文件、
+/// 界面素材或音频资源；混响由本项目自己合成，不是任何第三方的算法实现。
 ///
 /// 文件路径：数据目录下 presets_extracted.json
 /// 结构：
@@ -64,38 +65,74 @@ public static class Presets
     public static EnvPreset EnvByName(string name) => Env.FirstOrDefault(e => e.Name == name);
 
     /// <summary>
-    /// 只从本地提取文件载入。没有内置回退——仓库里没有预设数据。
+    /// 优先用本地提取文件，没有（或坏了）就用内置的。
     /// </summary>
     public static bool Reload()
     {
         LastError = "";
         Missing = false;
+        Source = "";
         Eq = Array.Empty<EqPreset>();
         Env = Array.Empty<EnvPreset>();
 
-        if (!File.Exists(FilePath))
+        // 1) 使用者自己提取出来的，优先
+        if (File.Exists(FilePath))
+        {
+            try
+            {
+                if (LoadFrom(File.ReadAllText(FilePath, Encoding.UTF8)))
+                {
+                    Source = FilePath;
+                    return true;
+                }
+                LastError = Path.GetFileName(FilePath) + " 内没有可用的预设条目";
+            }
+            catch (Exception ex)
+            {
+                LastError = Path.GetFileName(FilePath) + ": " + ex.Message;
+            }
+        }
+        else
         {
             Missing = true;
-            LastError = "找不到预设文件";
-            return false;
         }
 
+        // 2) 回退到内置资源
         try
         {
-            if (!LoadFrom(File.ReadAllText(FilePath, Encoding.UTF8)))
+            var asm = typeof(Presets).Assembly;
+            using var stream = asm.GetManifestResourceStream(EmbeddedName);
+            if (stream != null)
             {
-                LastError = Path.GetFileName(FilePath) + " 内没有可用的预设条目";
-                return false;
+                using var sr = new StreamReader(stream, Encoding.UTF8);
+                if (LoadFrom(sr.ReadToEnd()))
+                {
+                    Source = BuiltInLabel;
+                    return true;
+                }
+                LastError = "内置预设内没有可用的条目";
+            }
+            else
+            {
+                LastError = "内置预设资源缺失（" + EmbeddedName + "）";
             }
         }
         catch (Exception ex)
         {
-            LastError = Path.GetFileName(FilePath) + ": " + ex.Message;
-            return false;
+            LastError = "内置预设读取失败: " + ex.Message;
         }
 
-        return true;
+        return false;
     }
+
+    const string EmbeddedName = "GlobalToneFX.presets.json";
+    const string BuiltInLabel = "内置";
+
+    /// <summary>当前预设来源：本地文件路径，或「内置」。</summary>
+    public static string Source { get; private set; } = "";
+
+    /// <summary>是否用的是内置那一份。</summary>
+    public static bool IsBuiltIn => Source == BuiltInLabel;
 
     static bool LoadFrom(string json)
     {

@@ -5,9 +5,9 @@
 Bring the **equalizer / environment (reverb) / enhancement** effects that music players have inside their own UI to **Windows system-wide** — every application's audio passes through this chain before it reaches your output. Ships as a tray app that can start with Windows.
 
 > **This project is not affiliated with, or endorsed by, any music software vendor.**
-> **Neither this repository nor the release packages contain any preset data** — presets are
-> extracted once by the user from their own client and stay on their machine.
-> No vendor binaries are included either.
+> What is bundled is a set of **effect parameters** (equalizer gain curves, reverb decay times, and
+> similar numbers) — no vendor binaries, UI assets or audio content are included.
+> The reverb is rendered from our own impulse responses and uses no third-party algorithm or code.
 
 ![UI languages](https://img.shields.io/badge/i18n-简体中文%20%7C%20English-2ea44f)
 
@@ -62,10 +62,8 @@ Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
 
 ### Step 3 — run
 
-Double-click `GlobalToneFX.exe`; it stays in the tray.
-
-**On first use, click “Extract presets…” at the top of the panel** — this app bundles no presets, so
-they have to be read once from the client on your machine. See the next section.
+Double-click `GlobalToneFX.exe`; it stays in the tray. **The 23 equalizer presets and 10 environment
+presets are built in**, so they are ready to use straight away.
 
 | Action | Effect |
 |---|---|
@@ -74,16 +72,11 @@ they have to be read once from the client on your machine. See the next section.
 | Close the panel window | hides to tray, does not exit |
 | Click “Apply globally” in the panel | writes the config + rebuilds the reverb IR |
 
-## Where presets come from (read this first)
+## Presets
 
-**Neither the repository nor the release packages contain any preset data.** Those 23 equalizer
-presets and 10 environment presets are read at runtime from the player client installed on your own
-machine — so on first use you extract them once.
+The built-in 23 + 10 are fine for most people — you can skip this section entirely.
 
-Easiest: **click “Extract presets…” at the top of the panel**. After the confirmation dialog it runs
-the extraction for you and refreshes the preset dropdowns when done.
-
-Equivalent command line:
+To switch to the set from your own client, click “Update from client…” at the top of the panel:
 
 ```powershell
 GlobalToneFX.exe --extract-presets
@@ -93,11 +86,9 @@ GlobalToneFX.exe --extract-presets
 > sliders are visible). That panel is a separate sub-page of the client; the app cannot open it for
 > you — it can only attach once you have it open.
 
-On success it writes `C:\Users\Public\Documents\GlobalToneFX\presets_extracted.json`, which is loaded
-automatically from then on.
-
-The app is usable before you extract anything — the 10-band EQ, bass/treble and reverb parameters can
-all be set by hand; only the preset dropdowns stay greyed out.
+On success it writes `C:\Users\Public\Documents\GlobalToneFX\presets_extracted.json`, which then takes
+priority over the built-in set — delete that file to switch back. `--list-presets` shows which one is
+in use.
 
 If automatic extraction fails, fall back to manual mode — you click through the presets yourself and
 the app just watches the parameter file:
@@ -106,7 +97,8 @@ the app just watches the parameter file:
 GlobalToneFX.exe --watch-presets 300
 ```
 
-`--list-presets` shows what is currently loaded.
+> What is bundled is **parameters** — ten gain values, decay times and similar numbers — not audio or
+> UI assets, and not any vendor's program files. The reverb is rendered from our own impulse responses.
 
 ## Language
 
@@ -206,6 +198,6 @@ only generates the text config it reads — it does not contain, modify or redis
 
 Code is MIT.
 
-**This repository contains no preset data, audio assets, or vendor binaries** — presets are runtime
-data extracted by the user from their own client, stored in the user's
-`C:\Users\Public\Documents\GlobalToneFX\`; they are not in this repo and are not covered by MIT.
+The bundled presets are **effect parameters** (ten gain values, decay times and similar numbers). They
+contain no audio content, no UI assets and no vendor program files. The reverb is rendered from impulse
+responses this project synthesises itself, and uses no third-party algorithm or code.

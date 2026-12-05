@@ -200,15 +200,16 @@ public class MainForm : Form
         {
             lblPresetState.ForeColor = Color.FromArgb(30, 110, 60);
             lblPresetState.Text = Loc.F("preset.ok", Presets.Eq.Length, Presets.Env.Length);
+            if (lblPresetPath != null)
+                lblPresetPath.Text = Presets.IsBuiltIn ? Loc.T("preset.builtin") : Presets.Source;
         }
         else
         {
             lblPresetState.ForeColor = Color.FromArgb(165, 55, 45);
-            lblPresetState.Text = Presets.Missing
-                ? Loc.T("preset.missing")
-                : Loc.T("preset.failed") + Presets.LastError;
+            lblPresetState.Text = Loc.T("preset.failed") +
+                (string.IsNullOrEmpty(Presets.LastError) ? Loc.T("preset.none") : Presets.LastError);
+            if (lblPresetPath != null) lblPresetPath.Text = "";
         }
-        if (lblPresetPath != null) lblPresetPath.Text = Presets.FilePath;
     }
 
     void RefreshPresetCombos()

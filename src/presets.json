@@ -1,0 +1,900 @@
+﻿{
+    "extractedAt":  "2026-12-05 10:29:23",
+    "source":  "网易云音乐 PC 客户端 equalizer_data（用户本机提取）",
+    "sampleRate":  48000,
+    "eqFreqs":  [
+                    31.5,
+                    63,
+                    125,
+                    250,
+                    500,
+                    1000,
+                    2000,
+                    4000,
+                    8000,
+                    16000
+                ],
+    "eqFreqLabels":  [
+                         "31",
+                         "63",
+                         "125",
+                         "250",
+                         "500",
+                         "1k",
+                         "2k",
+                         "4k",
+                         "8k",
+                         "16k"
+                     ],
+    "eqPresets":  [
+                      {
+                          "name":  "流行",
+                          "eqOn":  true,
+                          "gains":  [
+                                        -1.5,
+                                        -1,
+                                        0,
+                                        1.79,
+                                        4,
+                                        3.79,
+                                        1.79,
+                                        0.5,
+                                        -1,
+                                        1
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "舞曲",
+                          "eqOn":  true,
+                          "gains":  [
+                                        4,
+                                        5.8,
+                                        7,
+                                        0,
+                                        1.5,
+                                        3,
+                                        4.59,
+                                        4,
+                                        3.2,
+                                        0
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "蓝调",
+                          "eqOn":  true,
+                          "gains":  [
+                                        2,
+                                        6,
+                                        4.5,
+                                        0,
+                                        -2.2,
+                                        -1.5,
+                                        2,
+                                        2.5,
+                                        1.79,
+                                        3
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "古典",
+                          "eqOn":  true,
+                          "gains":  [
+                                        4.5,
+                                        4,
+                                        3,
+                                        2.29,
+                                        -1,
+                                        -1.2,
+                                        0,
+                                        1.79,
+                                        3,
+                                        4.5
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "爵士",
+                          "eqOn":  true,
+                          "gains":  [
+                                        3.2,
+                                        3,
+                                        1.5,
+                                        2.4,
+                                        -1.5,
+                                        -1,
+                                        0,
+                                        1.6,
+                                        2,
+                                        4.5
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "慢歌",
+                          "eqOn":  true,
+                          "gains":  [
+                                        2,
+                                        0,
+                                        0.6,
+                                        0,
+                                        -0.8,
+                                        0,
+                                        0,
+                                        0,
+                                        -1,
+                                        1
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "电音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        5,
+                                        6.09,
+                                        5.2,
+                                        0,
+                                        -1.6,
+                                        1.5,
+                                        0,
+                                        1,
+                                        4.57,
+                                        3.77
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "摇滚",
+                          "eqOn":  true,
+                          "gains":  [
+                                        4.5,
+                                        3.09,
+                                        3.4,
+                                        1.2,
+                                        0,
+                                        -1,
+                                        0,
+                                        1.5,
+                                        2.79,
+                                        4.5
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "乡村",
+                          "eqOn":  true,
+                          "gains":  [
+                                        0,
+                                        2.2,
+                                        3,
+                                        0.6,
+                                        0,
+                                        2.29,
+                                        3.09,
+                                        1,
+                                        -0.19,
+                                        -0.3
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "ACG",
+                          "eqOn":  true,
+                          "gains":  [
+                                        4,
+                                        6.19,
+                                        3.5,
+                                        -0.5,
+                                        -0.8,
+                                        2,
+                                        5.19,
+                                        1,
+                                        1.5,
+                                        4
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "低音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        6,
+                                        4.5,
+                                        6.2,
+                                        2.09,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "超重低音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        6,
+                                        5.5,
+                                        8.3,
+                                        2.07,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "低音\u0026高音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        6,
+                                        5,
+                                        6.2,
+                                        1.5,
+                                        0,
+                                        0,
+                                        1,
+                                        3.2,
+                                        4,
+                                        0
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "扬声器",
+                          "eqOn":  true,
+                          "gains":  [
+                                        -6,
+                                        -4,
+                                        -2,
+                                        2,
+                                        3.5,
+                                        5.09,
+                                        3.4,
+                                        0,
+                                        -3.08,
+                                        -7.69
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "现场",
+                          "eqOn":  true,
+                          "gains":  [
+                                        5.59,
+                                        5,
+                                        6,
+                                        0,
+                                        -1,
+                                        0,
+                                        3.09,
+                                        4.5,
+                                        6,
+                                        5
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "中音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        -2,
+                                        -3,
+                                        -3.5,
+                                        0,
+                                        1.29,
+                                        4.5,
+                                        3.2,
+                                        2,
+                                        -1.5,
+                                        -2
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "柔和",
+                          "eqOn":  true,
+                          "gains":  [
+                                        0.5,
+                                        0.3,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        -0.5,
+                                        -2.08,
+                                        -2.79,
+                                        0
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "柔和低音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        3.5,
+                                        2.2,
+                                        1,
+                                        0.6,
+                                        0,
+                                        0,
+                                        0,
+                                        -2,
+                                        -2.5,
+                                        -2
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "柔和高音",
+                          "eqOn":  true,
+                          "gains":  [
+                                        -3,
+                                        -1.88,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        -0.5,
+                                        -1.28,
+                                        3.2,
+                                        2
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "重金属",
+                          "eqOn":  true,
+                          "gains":  [
+                                        -2.5,
+                                        5.29,
+                                        4.49,
+                                        -2,
+                                        -2.09,
+                                        -1.6,
+                                        2.09,
+                                        3,
+                                        1.11,
+                                        4
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "国风",
+                          "eqOn":  true,
+                          "gains":  [
+                                        4,
+                                        2,
+                                        2,
+                                        -0.5,
+                                        -1,
+                                        3.5,
+                                        4.5,
+                                        1,
+                                        1,
+                                        3
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "民谣",
+                          "eqOn":  true,
+                          "gains":  [
+                                        0,
+                                        3,
+                                        0,
+                                        -0.8,
+                                        1.5,
+                                        4.8,
+                                        5.8,
+                                        3.2,
+                                        0.5,
+                                        2
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      },
+                      {
+                          "name":  "说唱",
+                          "eqOn":  true,
+                          "gains":  [
+                                        5.6,
+                                        5.09,
+                                        4,
+                                        0.5,
+                                        -2,
+                                        1.2,
+                                        3.79,
+                                        0.5,
+                                        3.5,
+                                        4
+                                    ],
+                          "bass":  0,
+                          "treble":  0,
+                          "btOn":  false
+                      }
+                  ],
+    "envPresets":  [
+                       {
+                           "name":  "浴室",
+                           "rvbOn":  true,
+                           "predelayMs":  0,
+                           "decaySec":  3.59,
+                           "hfDamping":  2,
+                           "density":  60,
+                           "rshape":  40,
+                           "diffusion":  40,
+                           "stereoWidth":  110,
+                           "q":  8,
+                           "erOn":  true,
+                           "erPattern":  24,
+                           "erRsize":  50,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -3,
+                           "wetDb":  -20,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  200,
+                                          "gainDb":  -1,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  -3,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "教堂",
+                           "rvbOn":  true,
+                           "predelayMs":  25,
+                           "decaySec":  2.4,
+                           "hfDamping":  2,
+                           "density":  60,
+                           "rshape":  80,
+                           "diffusion":  80,
+                           "stereoWidth":  180,
+                           "q":  6,
+                           "erOn":  true,
+                           "erPattern":  0,
+                           "erRsize":  80,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -15,
+                           "wetDb":  -20,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  160,
+                                          "gainDb":  -2,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  -2.5,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -3,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "演唱会",
+                           "rvbOn":  true,
+                           "predelayMs":  110,
+                           "decaySec":  2.5,
+                           "hfDamping":  2.79,
+                           "density":  57,
+                           "rshape":  40,
+                           "diffusion":  44,
+                           "stereoWidth":  180,
+                           "q":  8,
+                           "erOn":  true,
+                           "erPattern":  2,
+                           "erRsize":  90,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -5,
+                           "wetDb":  -24,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  200,
+                                          "gainDb":  -4,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "大厅",
+                           "rvbOn":  true,
+                           "predelayMs":  130,
+                           "decaySec":  3.5,
+                           "hfDamping":  3.5,
+                           "density":  80,
+                           "rshape":  100,
+                           "diffusion":  80,
+                           "stereoWidth":  180,
+                           "q":  6,
+                           "erOn":  true,
+                           "erPattern":  15,
+                           "erRsize":  100,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -30,
+                           "wetDb":  -25,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  125,
+                                          "gainDb":  2,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  -6,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -4,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "房间",
+                           "rvbOn":  true,
+                           "predelayMs":  25,
+                           "decaySec":  1.2,
+                           "hfDamping":  2.5,
+                           "density":  60,
+                           "rshape":  100,
+                           "diffusion":  80,
+                           "stereoWidth":  150,
+                           "q":  8,
+                           "erOn":  true,
+                           "erPattern":  23,
+                           "erRsize":  60,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -14,
+                           "wetDb":  -17,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  160,
+                                          "gainDb":  -1,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  -3,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -3,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "音乐厅",
+                           "rvbOn":  true,
+                           "predelayMs":  100,
+                           "decaySec":  2.59,
+                           "hfDamping":  3.39,
+                           "density":  70,
+                           "rshape":  40,
+                           "diffusion":  52,
+                           "stereoWidth":  160,
+                           "q":  8,
+                           "erOn":  true,
+                           "erPattern":  17,
+                           "erRsize":  85,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -12,
+                           "wetDb":  -21,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  200,
+                                          "gainDb":  -6,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -3.5,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "声乐板",
+                           "rvbOn":  true,
+                           "predelayMs":  0,
+                           "decaySec":  1.2,
+                           "hfDamping":  1.78,
+                           "density":  100,
+                           "rshape":  50,
+                           "diffusion":  80,
+                           "stereoWidth":  150,
+                           "q":  6,
+                           "erOn":  true,
+                           "erPattern":  21,
+                           "erRsize":  20,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -9,
+                           "wetDb":  -18,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  250,
+                                          "gainDb":  -6,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  4,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -1,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "弹簧",
+                           "rvbOn":  true,
+                           "predelayMs":  0,
+                           "decaySec":  2.4,
+                           "hfDamping":  2,
+                           "density":  60,
+                           "rshape":  74,
+                           "diffusion":  80,
+                           "stereoWidth":  90,
+                           "q":  6,
+                           "erOn":  true,
+                           "erPattern":  18,
+                           "erRsize":  80,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -30,
+                           "wetDb":  -19,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  250,
+                                          "gainDb":  -6,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -3,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "夜店",
+                           "rvbOn":  true,
+                           "predelayMs":  25,
+                           "decaySec":  1.5,
+                           "hfDamping":  2.79,
+                           "density":  60,
+                           "rshape":  40,
+                           "diffusion":  80,
+                           "stereoWidth":  150,
+                           "q":  8,
+                           "erOn":  true,
+                           "erPattern":  4,
+                           "erRsize":  70,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -23,
+                           "wetDb":  -20,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  200,
+                                          "gainDb":  -1,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  -3,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  -5,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       },
+                       {
+                           "name":  "地下通道",
+                           "rvbOn":  true,
+                           "predelayMs":  50,
+                           "decaySec":  4.5,
+                           "hfDamping":  2,
+                           "density":  50,
+                           "rshape":  40,
+                           "diffusion":  50,
+                           "stereoWidth":  110,
+                           "q":  8,
+                           "erOn":  true,
+                           "erPattern":  28,
+                           "erRsize":  100,
+                           "erSdelay":  40,
+                           "dryDb":  0,
+                           "erDb":  -8,
+                           "wetDb":  -23,
+                           "tc":  [
+                                      {
+                                          "curve":  0,
+                                          "freq":  200,
+                                          "gainDb":  -4,
+                                          "q":  1
+                                      },
+                                      {
+                                          "curve":  1,
+                                          "freq":  2000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      },
+                                      {
+                                          "curve":  2,
+                                          "freq":  8000,
+                                          "gainDb":  0,
+                                          "q":  0.5
+                                      }
+                                  ],
+                           "seOn":  false,
+                           "presence":  0,
+                           "stereoizer":  0,
+                           "ambience":  1
+                       }
+                   ]
+}

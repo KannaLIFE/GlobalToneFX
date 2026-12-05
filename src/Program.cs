@@ -45,18 +45,20 @@ static class Program
         return 0;
     }
 
-    /// <summary>--list-presets：显示本地预设文件的载入情况，用来确认提取是否成功。</summary>
+    /// <summary>--list-presets：显示当前预设的来源与内容。</summary>
     static int ListPresets()
     {
-        Cli.WriteLine("预设文件: " + Presets.FilePath);
+        bool localExists = System.IO.File.Exists(Presets.FilePath);
+        Cli.WriteLine("本地预设文件: " + Presets.FilePath + (localExists ? "（存在）" : "（不存在）"));
         if (!Presets.Loaded)
         {
-            Cli.WriteLine("状态: 未载入" + (Presets.Missing ? "（尚未提取）" : "（文件有问题）"));
-            Cli.WriteLine("原因: " + (string.IsNullOrEmpty(Presets.LastError) ? "文件内没有可用条目" : Presets.LastError));
-            Cli.WriteLine("请先运行 --extract-presets 或 --watch-presets 生成预设。");
+            Cli.WriteLine("状态: 未载入");
+            Cli.WriteLine("原因: " + (string.IsNullOrEmpty(Presets.LastError) ? "没有可用条目" : Presets.LastError));
+            Cli.WriteLine("请重新安装程序，或运行 --extract-presets 生成预设。");
             return 1;
         }
         Cli.WriteLine($"状态: 已载入  均衡器 {Presets.Eq.Length} 个 / 环境音效 {Presets.Env.Length} 个");
+        Cli.WriteLine("来源: " + Presets.Source);
         Cli.WriteLine("-- 均衡器 --");
         foreach (var e in Presets.Eq)
             Cli.WriteLine($"   {e.Name,-10} [{string.Join(", ", e.Gains.Select(g => g.ToString("0.##")))}]");

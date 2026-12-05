@@ -59,11 +59,12 @@ public static class TrayApp
         SingleInstance.StartListening(ShowFormThreadSafe);
 
         // 启动时应用一次已保存参数（生成配置与 IR）
+        bool firstRun = !System.IO.File.Exists(AppPaths.ParamsFile);
         try { ApoConfig.Apply(EffectsParams.Load(), IrRenderer.DefaultSampleRate); } catch { }
 
-        // 首次使用（还没提取过预设）直接把面板亮出来——否则用户只看到托盘图标，
-        // 根本不知道要先点「提取预设…」。
-        if (!Presets.Loaded) ShowForm();
+        // 第一次启动（还没有任何保存过的参数）直接把面板亮出来——否则用户只看到托盘图标，
+        // 不知道程序到底跑没跑起来。
+        if (firstRun || !Presets.Loaded) ShowForm();
 
         Application.Run();
     }
