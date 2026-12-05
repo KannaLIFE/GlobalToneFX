@@ -25,6 +25,27 @@ static class Program
         return 0;
     }
 
+    /// <summary>--list-presets：显示本地预设文件的载入情况，用来确认提取是否成功。</summary>
+    static int ListPresets()
+    {
+        Cli.WriteLine("预设文件: " + Presets.FilePath);
+        if (!Presets.Loaded)
+        {
+            Cli.WriteLine("状态: 未载入");
+            Cli.WriteLine("原因: " + (string.IsNullOrEmpty(Presets.LastError) ? "文件内没有可用条目" : Presets.LastError));
+            Cli.WriteLine("请先运行 --extract-presets 或 --watch-presets 生成预设。");
+            return 1;
+        }
+        Cli.WriteLine($"状态: 已载入  均衡器 {Presets.Eq.Length} 个 / 环境音效 {Presets.Env.Length} 个");
+        Cli.WriteLine("-- 均衡器 --");
+        foreach (var e in Presets.Eq)
+            Cli.WriteLine($"   {e.Name,-10} [{string.Join(", ", e.Gains.Select(g => g.ToString("0.##")))}]");
+        Cli.WriteLine("-- 环境音效 --");
+        foreach (var e in Presets.Env)
+            Cli.WriteLine($"   {e.Name,-10} dtime={e.DecaySec:0.##}s  pdelay={e.PreDelayMs:0.##}ms  tc={e.Tc.Length}段");
+        return 0;
+    }
+
     static int CdpProbe(string js)
     {
         try
@@ -98,6 +119,8 @@ static class Program
                 return PresetExtractor.Watch(args.Length > 1 && int.TryParse(args[1], out var secs) ? secs : 300);
             case "--cdp-probe":
                 return CdpProbe(args.Length > 1 ? args[1] : "document.title");
+            case "--list-presets":
+                return ListPresets();
             default:
                 Cli.WriteLine("用法: --selftest | --render-ir [out.wav] | --write-config | --enable-autostart | --disable-autostart | --path | " +
                               "--dump-ncae [file-or-dir] | --measure-reverb [dtime] [hfdamping] | --extract-presets [--no-restore] [--no-launch] | --watch-presets [秒]");

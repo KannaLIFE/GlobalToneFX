@@ -78,6 +78,7 @@ GlobalToneFX.exe --render-ir out.wav    # 只渲染混响 IR
 GlobalToneFX.exe --measure-reverb       # 实测混响 T30（可加参数：--measure-reverb 4.5 2）
 GlobalToneFX.exe --extract-presets      # 从本机客户端提取预设（--no-restore --no-launch --verbose）
 GlobalToneFX.exe --watch-presets [秒]    # 半自动：监听参数文件变化并记录
+GlobalToneFX.exe --list-presets         # 查看本地预设载入情况（数量 / 名称 / 参数）
 GlobalToneFX.exe --dump-ncae [路径]      # 解码 .ncae 音效文件
 GlobalToneFX.exe --enable-autostart     # 开自启
 GlobalToneFX.exe --disable-autostart    # 关自启
