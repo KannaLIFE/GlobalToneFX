@@ -1,0 +1,52 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: 编译
+        run: dotnet build src/GlobalToneFX.csproj -c Release
+
+      - name: DSP 自检
+        run: |
+          $exe = "src/bin/Release/net9.0-windows/GlobalToneFX.exe"
+          & $exe --selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+        shell: pwsh
+
+      - name: 混响衰减自检（中频 T30 必须接近 dtime）
+        run: |
+          $exe = "src/bin/Release/net9.0-windows/GlobalToneFX.exe"
+          $out = & $exe --measure-reverb 2>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch '通过') { Write-Error "混响衰减未达标"; exit 1 }
+        shell: pwsh
+
+      - name: 自包含打包
+        run: |
+          dotnet publish src/GlobalToneFX.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None -p:DebugSymbols=false -o publish
+        shell: pwsh
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlobalToneFX-win-x64
+          path: publish/GlobalToneFX.exe
+          if-no-files-found: error

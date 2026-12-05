@@ -29,6 +29,8 @@ public class EffectsParams
     public double ReverbDensity { get; set; } = 50;
     public double ReverbDiffusion { get; set; } = 50;
     public double ReverbStereoWidth { get; set; } = 100;
+    public double ReverbRShape { get; set; } = 50;
+    public double ReverbQ { get; set; } = 6;
     public double ReverbWetDb { get; set; } = -12;
     public double ReverbErDb { get; set; } = -6;
     public double ReverbDryDb { get; set; } = 0;

@@ -17,21 +17,24 @@ public static class ApoConfig
         if (!p.GlobalEnabled)
             return "# GlobalToneFX bypass (global effects disabled)\n";
 
-        // 防削波预放：网易云对 EQ 和 bt 各算一次 preamp 再叠加
+        // 防削波预放：目标播放器对 EQ 和 bt 各算一次 preamp 再叠加
         //    EQ : -max(各段正增益, 0)
         //    bt : -max(bass, treble, 0)
-        // 只算 EQ 会漏掉低音/高音架的抬升，最多能多出 2~3 dB 的余量缺口。
+        //    se : -max(presence 增益, 0)
+        // 只算 EQ 会漏掉架式滤波器的抬升，最多能多出几 dB 的余量缺口。
         double maxEq = 0;
         foreach (var g in p.EqGains) if (g > maxEq) maxEq = g;
         double maxBt = Math.Max(0, Math.Max(p.Bass, p.Treble));
-        double preamp = -(Math.Max(0, maxEq) + maxBt);
+        double presenceDb = p.SeOn ? Math.Clamp(p.SePresence, 0, 10) * 0.6 : 0;   // 0..10 → 0..6 dB
+        double maxSe = Math.Max(0, presenceDb);
+        double preamp = -(Math.Max(0, maxEq) + maxBt + maxSe);
         sb.AppendLine($"Preamp: {preamp:0.##} dB");
 
         if (p.EqOn)
         {
             // 用 10 个 PK 滤波器级联，而不是 Equalizer APO 的 GraphicEQ。
             // GraphicEQ 会在给定点之间做对数频率上的线性插值，
-            // 而网易云引擎本身就是「10 个 Q=√2 的 peaking biquad 级联」，
+            // 而目标引擎本身就是「10 个 Q=√2 的 peaking biquad 级联」，
             // 这样写出来的频响才和 Dsp.cs 的 GraphicEq 参考实现逐段一致。
             for (int i = 0; i < p.EqGains.Length; i++)
             {
@@ -46,6 +49,10 @@ public static class ApoConfig
             sb.AppendLine($"Filter: ON LS Fc 120 Hz Gain {p.Bass:0.##} dB");
         if (Math.Abs(p.Treble) > 0.01)
             sb.AppendLine($"Filter: ON HS Fc 8000 Hz Gain {p.Treble:0.##} dB");
+
+        // 增强音效 · 临场感：3 kHz 高架。映射 0..10 → 0..6 dB（工程取值，非逆向所得）
+        if (p.SeOn && presenceDb > 0.01)
+            sb.AppendLine($"Filter: ON HS Fc 3000 Hz Gain {presenceDb:0.##} dB");
 
         if (p.ReverbOn)
             sb.AppendLine($"Convolution: {AppPaths.ReverbIrFile}");

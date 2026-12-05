@@ -17,8 +17,8 @@ public class MainForm : Form
     Label[] eqVals = new Label[10];
 
     CheckBox chkSe;
-    TrackBar barBass, barTreble, barDepth, barIntensity;
-    Label lblBass, lblTreble, lblDepth, lblIntensity;
+    TrackBar barBass, barTreble, barDepth;
+    Label lblBass, lblTreble, lblDepth;
 
     CheckBox chkReverb;
     ComboBox comboEnv;
@@ -95,7 +95,7 @@ public class MainForm : Form
         root.Controls.Add(BuildSliderRow("低音", -12, 12, out barBass, out lblBass, OnBassChanged, ""));
         root.Controls.Add(BuildSliderRow("高音", -12, 12, out barTreble, out lblTreble, OnTrebleChanged, ""));
         root.Controls.Add(BuildSliderRow("环绕深度", 0, 100, out barDepth, out lblDepth, OnDepthChanged, "%"));
-        root.Controls.Add(BuildSliderRow("环绕强度", 0, 100, out barIntensity, out lblIntensity, OnIntensityChanged, "%"));
+        // 环绕强度（stereoizer）需要 M/S 矩阵处理，Equalizer APO 配置语言做不到，故不提供该项。
 
         // ---------- 环境音效 ----------
         root.Controls.Add(SectionTitle("环境音效（混响）"));
@@ -232,11 +232,11 @@ public class MainForm : Form
         barBass.Value = (int)Math.Round(p.Bass);
         barTreble.Value = (int)Math.Round(p.Treble);
         barDepth.Value = (int)Math.Round(p.SePresence);
-        barIntensity.Value = (int)Math.Round(p.SeStereoizer);
+
         lblBass.Text = p.Bass.ToString("0");
         lblTreble.Text = p.Treble.ToString("0");
         lblDepth.Text = p.SePresence.ToString("0") + " %";
-        lblIntensity.Text = p.SeStereoizer.ToString("0") + " %";
+
         chkReverb.Checked = p.ReverbOn;
         comboEnv.SelectedIndex = -1;
         barWet.Value = (int)Math.Round(p.ReverbWetDb * 10);
@@ -293,7 +293,7 @@ public class MainForm : Form
     void OnBassChanged(object sender, EventArgs e) { p.Bass = barBass.Value; lblBass.Text = barBass.Value.ToString("0"); }
     void OnTrebleChanged(object sender, EventArgs e) { p.Treble = barTreble.Value; lblTreble.Text = barTreble.Value.ToString("0"); }
     void OnDepthChanged(object sender, EventArgs e) { p.SePresence = barDepth.Value; lblDepth.Text = barDepth.Value + " %"; }
-    void OnIntensityChanged(object sender, EventArgs e) { p.SeStereoizer = barIntensity.Value; lblIntensity.Text = barIntensity.Value + " %"; }
+
     void OnWetChanged(object sender, EventArgs e) { p.ReverbWetDb = barWet.Value / 10.0; lblWet.Text = p.ReverbWetDb.ToString("0.0") + " dB"; }
     void OnDecayChanged(object sender, EventArgs e) { p.ReverbDecaySec = barDecay.Value / 10.0; lblDecay.Text = p.ReverbDecaySec.ToString("0.0") + " s"; }
 
@@ -311,7 +311,7 @@ public class MainForm : Form
             CollectFromUi();
             p.Save();
             ApoConfig.Apply(p, IrRenderer.DefaultSampleRate);
-            string extra = p.SeOn && (p.SePresence != 0 || p.SeStereoizer != 0)
+            string extra = p.SeOn && p.SePresence != 0
                 ? "  注：环绕深度/强度目前仅记录参数，全局端暂未映射（需立体声处理）。"
                 : "";
             status.Text = "已写入配置" + (p.ReverbOn ? " 并重建混响 IR。" : "。") + "  再点「重启音频服务」生效。" + extra;

@@ -145,7 +145,9 @@ public sealed class Reverb
     public Reverb(double fs, EffectsParams p)
     {
         this.fs = fs;
-        wetGain = Db.ToLin(p.ReverbWetDb);
+        // 增强音效 · 氛围：提升混响湿声。映射 ambience 0..4 → 0..2 dB（工程取值，非逆向所得）
+        double ambienceDb = p.SeOn ? Math.Clamp(p.SeAmbience, 0, 4) * 0.5 : 0;
+        wetGain = Db.ToLin(p.ReverbWetDb + ambienceDb);
         erGain = Db.ToLin(p.ReverbErDb);
 
         predelaySamples = (int)(fs * Math.Max(0, p.ReverbPredelayMs) / 1000.0);
@@ -154,7 +156,19 @@ public sealed class Reverb
 
         double decay = Math.Max(0.1, p.ReverbDecaySec);
 
+        // rshape（房间形状）0..100 → 延迟线长度在基准值上下 ±15% 铺开。
+        // 越"方"的房间早期梳状感越强，越"散"的房间模态越密。
+        // 注意：延迟长度一变，每条线的反馈增益必须按**实际**长度重算，否则 T60 会偏。
+        double shape = Math.Clamp(p.ReverbRShape / 100.0, 0.0, 1.0);
+        double shapeSpread = (shape - 0.5) * 0.30;      // -0.15 .. +0.15
         double[] baseMs = { 29.7, 37.1, 41.1, 43.7, 47.3, 53.9, 59.7, 67.3 };
+        for (int i = 0; i < baseMs.Length; i++)
+        {
+            // 奇偶线反向偏移，让长度分布更不对称
+            double k = (i % 2 == 0 ? 1.0 : -1.0) * (i / (double)(baseMs.Length - 1));
+            baseMs[i] *= 1.0 + shapeSpread * k;
+        }
+
         double avgDelaySec = 0;
         foreach (var m in baseMs) avgDelaySec += m;
         avgDelaySec = avgDelaySec / baseMs.Length / 1000.0;
@@ -165,13 +179,15 @@ public sealed class Reverb
         lenL = new int[n]; lenR = new int[n];
         fbg = new double[n];
         dlL = new DelayLine[n]; dlR = new DelayLine[n];
+        double[] actualMsL = new double[n];
         for (int i = 0; i < n; i++)
         {
             lenL[i] = (int)(fs * baseMs[i] / 1000.0);
             lenR[i] = (int)(fs * baseMs[i] * 1.017 / 1000.0); // 略微错开，去相关
             dlL[i] = new DelayLine(lenL[i] + 1);
             dlR[i] = new DelayLine(lenR[i] + 1);
-            fbg[i] = Math.Pow(10, -3.0 * (baseMs[i] / 1000.0) / decay);
+            actualMsL[i] = lenL[i] * 1000.0 / fs;         // 用取整后的真实长度算衰减
+            fbg[i] = Math.Pow(10, -3.0 * (actualMsL[i] / 1000.0) / decay);
         }
         lpL = new double[n]; lpR = new double[n];
         tmpL = new double[n]; tmpR = new double[n];
@@ -179,12 +195,21 @@ public sealed class Reverb
         toneL = BuildToneChain(fs, p.TcBands);
         toneR = BuildToneChain(fs, p.TcBands);
 
-        erL = new (int, double)[] {
-            ((int)(fs * 0.013), 0.6), ((int)(fs * 0.021), 0.4),
-            ((int)(fs * 0.033), 0.3), ((int)(fs * 0.040), 0.2) };
-        erR = new (int, double)[] {
-            ((int)(fs * 0.017), 0.55), ((int)(fs * 0.027), 0.35),
-            ((int)(fs * 0.031), 0.3), ((int)(fs * 0.046), 0.2) };
+        // density（早期反射密度）0..100 → 抽头数 2..6 + 总增益归一
+        double dens = Math.Clamp(p.ReverbDensity / 100.0, 0.0, 1.0);
+        int taps = 2 + (int)Math.Round(dens * 4);          // 2..6
+        double tapGain = 0.9 / Math.Sqrt(taps);            // 总能量大致守恒
+        var tapMsL = new double[] { 11, 17, 23, 29, 37, 43 };
+        var tapMsR = new double[] { 13, 19, 27, 31, 41, 47 };
+        erL = new (int, double)[taps];
+        erR = new (int, double)[taps];
+        for (int i = 0; i < taps; i++)
+        {
+            // 越靠后的抽头越弱
+            double tapAmp = tapGain * (1.0 - 0.12 * i);
+            erL[i] = ((int)(fs * tapMsL[i] / 1000.0), tapAmp);
+            erR[i] = ((int)(fs * tapMsR[i] / 1000.0), tapAmp * 0.95);
+        }
 
         had = Hadamard(n);
 
