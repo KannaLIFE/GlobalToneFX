@@ -1,0 +1,16 @@
+# 构建产物
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.pdb
+*.dll
+*.exe
+
+# 本地产物（预设由用户自己生成，不进仓库）
+presets_extracted.json
+presets_watched.json
+ncae_dump/
+*.log
+cli_result.txt
