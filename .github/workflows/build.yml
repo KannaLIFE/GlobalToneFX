@@ -11,6 +11,8 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      GTFX_DATA: C:\Users\Public\Documents\GlobalToneFX
     steps:
       - uses: actions/checkout@v4
 
@@ -22,42 +24,51 @@ jobs:
       - name: 编译
         run: dotnet build src/GlobalToneFX.csproj -c Release
 
-      # 注意：本程序是 WinExe（GUI 子系统），PowerShell 里用 & 调用不会等待，
-      # $LASTEXITCODE 拿到的是上一条命令的值。必须用 cmd /c 才会等它结束。
+      # 本程序是 WinExe（GUI 子系统）。只有 Start-Process -Wait -PassThru 能拿准退出码；
+      # 直接 & 调用不会等待，$LASTEXITCODE 会保留上一条命令的值。
       - name: DSP 自检
         shell: pwsh
         run: |
           $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
-          cmd /c "`"$exe`" --selftest"
-          if ($LASTEXITCODE -ne 0) { throw "selftest 失败 (exit $LASTEXITCODE)" }
+          $p = Start-Process -FilePath $exe -ArgumentList '--selftest' -Wait -PassThru
+          Write-Host "exit=$($p.ExitCode)"
+          Get-Content "$env:GTFX_DATA\cli_result.txt" -Encoding UTF8 | Write-Host
+          if ($p.ExitCode -ne 0) { throw "selftest 失败 (exit $($p.ExitCode))" }
 
       - name: 混响衰减自检（中频 T30 必须接近 dtime）
         shell: pwsh
         run: |
           $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
-          cmd /c "`"$exe`" --measure-reverb"
-          $log = Get-Content "$env:PUBLIC\Documents\GlobalToneFX\cli_result.txt" -Encoding UTF8
-          $log | Select-Object -Last 12
+          $p = Start-Process -FilePath $exe -ArgumentList '--measure-reverb' -Wait -PassThru
+          $log = Get-Content "$env:GTFX_DATA\cli_result.txt" -Encoding UTF8
+          $log | Select-Object -Last 12 | Write-Host
           if (-not ($log -match '通过')) { throw "混响衰减未达标" }
 
-      # 回归防线：仓库/发布包不允许内置预设。干净 runner 上没有 presets_extracted.json，
-      # --list-presets 必须失败（exit 1）；一旦能载入，说明又把预设塞进程序了。
+      # 回归防线：仓库和程序都不允许内置预设。干净 runner 上没有 presets_extracted.json，
+      # --list-presets 必须失败（exit 1）。一旦能载入，说明又把预设塞进程序了。
       - name: 确认程序不含内置预设
         shell: pwsh
         run: |
+          if (Test-Path "src/presets.json") { throw "仓库里又出现了 src/presets.json" }
+          $data = "$env:GTFX_DATA"
+          if (Test-Path "$data\presets_extracted.json") {
+            throw "runner 上竟然存在 presets_extracted.json，这个检查的前提不成立了"
+          }
           $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
-          cmd /c "`"$exe`" --list-presets"
-          if ($LASTEXITCODE -ne 1) {
-            throw "干净环境居然载入到了预设——仓库可能又内嵌了预设数据（exit $LASTEXITCODE）"
+          $p = Start-Process -FilePath $exe -ArgumentList '--list-presets' -Wait -PassThru
+          Write-Host "exit=$($p.ExitCode)"
+          Get-Content "$data\cli_result.txt" -Encoding UTF8 | Write-Host
+          if ($p.ExitCode -ne 1) {
+            throw "干净环境居然载入到了预设——程序可能又内嵌了预设数据 (exit $($p.ExitCode))"
           }
           Write-Host "OK：干净环境载入失败，符合预期"
 
       - name: 自包含打包
+        shell: pwsh
         run: |
           dotnet publish src/GlobalToneFX.csproj -c Release -r win-x64 --self-contained true `
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:DebugType=None -p:DebugSymbols=false -o publish
-        shell: pwsh
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
