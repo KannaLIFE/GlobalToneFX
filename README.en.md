@@ -11,6 +11,8 @@ Bring the **equalizer / environment (reverb) / enhancement** effects that music 
 
 ![UI languages](https://img.shields.io/badge/i18n-简体中文%20%7C%20English-2ea44f)
 
+![Panel](docs/panel-en.png)
+
 ---
 
 ## What problem it solves
@@ -135,18 +137,51 @@ forced), so locales such as German or French never emit `-12,09` and break Equal
 ## Command line
 
 ```powershell
-GlobalToneFX.exe --selftest             # DSP self-test (EQ gain + IR render)
+GlobalToneFX.exe --selftest             # self-test: filters, IR, clipping, locale, atomic writes
 GlobalToneFX.exe --write-config         # generate config + IR
 GlobalToneFX.exe --render-ir out.wav    # render the reverb IR only
 GlobalToneFX.exe --measure-reverb       # measure reverb T30 (args: --measure-reverb 4.5 2)
 GlobalToneFX.exe --list-presets         # show preset load state and contents
+GlobalToneFX.exe --apo-status           # is APO installed, is it hooked up, where is the log
+GlobalToneFX.exe --log [lines]          # print the log path and the last N lines (default 40)
+GlobalToneFX.exe --uninstall [--purge]  # turn off autostart; --purge also deletes the data directory
 GlobalToneFX.exe --extract-presets      # extract presets from the local client (--no-restore --no-launch --verbose)
 GlobalToneFX.exe --watch-presets [sec]  # semi-automatic: watch the params file and record
 GlobalToneFX.exe --dump-ncae [path]     # decode .ncae effect files
 GlobalToneFX.exe --enable-autostart     # enable autostart
 GlobalToneFX.exe --disable-autostart    # disable autostart
+GlobalToneFX.exe --link-apo             # hook into Equalizer APO (admin)
+GlobalToneFX.exe --unlink-apo           # remove the hook (admin)
 GlobalToneFX.exe --lang zh|en           # force the UI language
 ```
+
+## Custom presets
+
+Tune the settings, then hit **“Save current as preset…”** at the bottom of the panel and give it a
+name. It shows up in **both** the equalizer and the environment preset lists (the whole current set is
+stored, so either list restores it).
+
+It lives in `C:\Users\Public\Documents\GlobalToneFX\user_presets.json` and is listed alongside the
+built-in set and anything you extracted from the client; the same name overwrites. Deleting that file
+only drops your custom presets — nothing else changes.
+
+## When something is wrong
+
+Tray → **“Open log”** (or `--log`). A tray app has no console, so every exception (failed config write,
+IR render error, APO not installed) only lands in
+`C:\Users\Public\Documents\GlobalToneFX\app.log`; past 256 KB it rolls over to `app.old.log`.
+
+## Uninstall
+
+Tray → **“Uninstall / Unhook…”** does the whole thing in one go: removes the Include line from
+`config.txt` (elevated), turns off start-with-Windows, and deletes the generated config / IR / custom
+presets / log. Then just delete the exe.
+
+Equalizer APO itself is a separate install and is untouched — remove it from Settings → Apps if you
+no longer need it.
+
+Command-line equivalent: `GlobalToneFX.exe --unlink-apo` (admin) plus
+`GlobalToneFX.exe --uninstall --purge`.
 
 ## How close is the reverb (measured)
 

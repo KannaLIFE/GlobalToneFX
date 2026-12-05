@@ -13,10 +13,9 @@
       <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"/>
     </application>
   </compatibility>
-  <application xmlns="urn:schemas-microsoft-com:asm.v3">
-    <windowsSettings>
-      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true</dpiAware>
-      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
-    </windowsSettings>
-  </application>
+  <!--
+    高 DPI 不在这里声明：.NET 9 的 WinForms 要求改用 Application.SetHighDpiMode()
+    （见 Program.Main），否则编译期会报 WFO0003，且清单里的值会被忽略。
+    真正生效的是那一行代码。
+  -->
 </assembly>

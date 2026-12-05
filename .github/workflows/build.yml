@@ -77,6 +77,26 @@ jobs:
           if (-not ($log -match 'equalizerapo 已安装')) { throw "--apo-status 输出不完整" }
           Write-Host "OK：未安装 APO 时正常返回"
 
+      # 日志与卸载都不应该依赖 GUI：干净 runner 上跑一遍，确认不抛异常、退出码为 0。
+      - name: 日志与卸载命令可用
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "src/bin/Release/net9.0-windows/GlobalToneFX.exe").Path
+
+          $p = Start-Process -FilePath $exe -ArgumentList '--log' -Wait -PassThru
+          Write-Host "--- --log (exit=$($p.ExitCode)) ---"
+          Get-Content "$env:GTFX_DATA\cli_result.txt" -Encoding UTF8 | Write-Host
+          if ($p.ExitCode -ne 0) { throw "--log 失败 (exit $($p.ExitCode))" }
+
+          New-Item -ItemType Directory -Force -Path $env:GTFX_DATA | Out-Null
+          "seed" | Set-Content "$env:GTFX_DATA\params.json" -Encoding UTF8
+          $p = Start-Process -FilePath $exe -ArgumentList '--uninstall','--purge' -Wait -PassThru
+          Write-Host "--- --uninstall --purge (exit=$($p.ExitCode)) ---"
+          Get-Content "$env:GTFX_DATA\cli_result.txt" -Encoding UTF8 | Write-Host
+          if ($p.ExitCode -ne 0) { throw "--uninstall 失败 (exit $($p.ExitCode))" }
+          if (Test-Path "$env:GTFX_DATA\params.json") { throw "--purge 没删掉 params.json" }
+          Write-Host "OK：日志与卸载命令正常"
+
       - name: 自包含打包
         shell: pwsh
         run: |

@@ -136,11 +136,14 @@ public class MainForm : Form
         btnApply.Click += (s, e) => ApplyNow();
         var btnRestart = new Button { Text = Loc.T("btn.restart"), AutoSize = true, Margin = new Padding(0, 0, 10, 0) };
         btnRestart.Click += (s, e) => RestartAudioService();
-        var btnReset = new Button { Text = Loc.T("btn.reset"), AutoSize = true };
+        var btnReset = new Button { Text = Loc.T("btn.reset"), AutoSize = true, Margin = new Padding(0, 0, 10, 0) };
         btnReset.Click += (s, e) => { p = EffectsParams.Default(); LoadToUi(); ApplyNow(); };
+        var btnSavePreset = new Button { Text = Loc.T("preset.save.button"), AutoSize = true };
+        btnSavePreset.Click += (s, e) => OnSavePresetClicked();
         btnRow.Controls.Add(btnApply);
         btnRow.Controls.Add(btnRestart);
         btnRow.Controls.Add(btnReset);
+        btnRow.Controls.Add(btnSavePreset);
         root.Controls.Add(btnRow);
 
         status = new Label
@@ -296,6 +299,9 @@ public class MainForm : Form
         UpdateApoBanner();
         return row;
     }
+
+    /// <summary>从托盘重新打开面板时刷新一下 APO 状态（用户可能刚装完或刚接入）。</summary>
+    public void UpdateApoState() => UpdateApoBanner();
 
     void UpdateApoBanner()
     {
@@ -513,6 +519,37 @@ public class MainForm : Form
         p.ReverbOn = chkReverb.Checked;
     }
 
+    /// <summary>
+    /// 「保存当前为预设…」：把面板上这套参数存成自定义预设（写进数据目录的 user_presets.json），
+    /// 存完立刻重载，下拉框里就能直接选回来。
+    /// </summary>
+    void OnSavePresetClicked()
+    {
+        CollectFromUi();
+
+        string name = Prompt.Show(Loc.T("preset.save.prompt"), Loc.T("preset.save.title"), "");
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        name = name.Trim();
+        if (!Presets.SaveUserPreset(name, p, out var err))
+        {
+            MessageBox.Show(Loc.T("preset.save.failed") + err,
+                Loc.T("msg.title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        Presets.Reload();
+        RefreshPresetCombos();
+        UpdatePresetBanner();
+
+        int i = Array.IndexOf(Presets.EqNames, name);
+        if (i >= 0) comboEq.SelectedIndex = i;
+        int j = Array.IndexOf(Presets.EnvNames, name);
+        if (j >= 0) comboEnv.SelectedIndex = j;
+
+        status.Text = Loc.F("preset.saved", name);
+    }
+
     void ApplyNow()
     {
         try
@@ -527,6 +564,7 @@ public class MainForm : Form
         }
         catch (Exception ex)
         {
+            Log.Error("MainForm.ApplyNow", ex);
             status.Text = Loc.T("status.failed") + ex.Message;
         }
     }

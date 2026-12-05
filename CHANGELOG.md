@@ -1,5 +1,37 @@
 # 更新记录
 
+## 1.3.0
+
+### 新增
+
+- **保存自定义预设**：面板底部「保存当前为预设…」，起个名字就存进
+  `C:\Users\Public\Documents\GlobalToneFX\user_presets.json`，同时出现在均衡器和环境音效两个
+  下拉框里；与内置、提取两份并列显示，同名覆盖，删掉文件即可清空。
+- **日志**：托盘右键 →「打开日志」，或 `--log [行数]`。托盘程序没有控制台，以前所有异常都在
+  `catch { }` 里蒸发，用户只看到「调了没反应」。现在启动、预设来源、APO 接入状态、写配置失败、
+  IR 渲染异常、UI 线程崩溃全部落到 `app.log`（超 256 KB 滚一份 `app.old.log`）。
+- **卸载流程**：托盘右键 →「卸载 / 移除接入…」，一次性移除 `config.txt` 里的 Include 行（提权）、
+  关闭开机自启、删除数据目录。命令行等价 `--unlink-apo` + `--uninstall [--purge]`。
+- `--apo-status` 现在也会报告日志路径。
+
+### 变更
+
+- **高 DPI 声明从 app.manifest 移到 `Application.SetHighDpiMode(PerMonitorV2)`**：.NET 9 的
+  WinForms 会忽略清单里的 `dpiAware/dpiAwareness` 并报 WFO0003，改由代码声明后警告消失，
+  实测窗口仍是 PerMonitorV2（192 DPI 下窗口 1100×1005 物理像素，无位图拉伸）。
+- 删掉 `EffectsParams` 里不生效的 `SeStereoizer` / `SeSshaper` 字段——Equalizer APO 的配置语言
+  表达不了 M/S 矩阵和动态处理，留着只会让人以为调了有用。
+- 框架依赖包（zip）里现在附带 `README.md` 与 `CHANGELOG.md`。
+
+### 自检加强
+
+`--selftest` 从 3 项扩到 6 项，全部是「不通过就是真 bug」的硬检查：
+
+- **防削波回环**：把生成的配置**当文本重新解析**（模拟 Equalizer APO 自己读一遍），用里面的
+  Preamp 与滤波器复算整条链，10 Hz~22 kHz 不得有任一点越过 0 dBFS。
+- **区域设置**：把当前区域切成 `de-DE` 再生成一次配置，确认没有 `数字,数字` 形式的小数。
+- **原子写回环**：连写两次，确认读到的是新内容且不残留 `.tmp`。
+
 ## 1.2.0
 
 ### 修正

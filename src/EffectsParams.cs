@@ -55,9 +55,9 @@ public class EffectsParams
     // ---------- 增强音效 (Stereo Enhancer) ----------
     public bool SeOn { get; set; } = false;
     public double SePresence { get; set; } = 0;
-    public double SeStereoizer { get; set; } = 0;
     public double SeAmbience { get; set; } = 1;
-    public bool SeSshaper { get; set; } = true;
+    // stereoizer / sshape 两项需要 M/S 矩阵与动态处理，Equalizer APO 的配置语言表达不了，
+    // 所以这里刻意不保留字段——留着只会让人以为调了有用。
 
     /// <summary>10 段均衡器频点（网易云 UI 实测：31 / 63 / 125 / 250 / 500 / 1k / 2k / 4k / 8k / 16k，ISO 倍频程）。</summary>
     public static readonly double[] EqFreqs = { 31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };

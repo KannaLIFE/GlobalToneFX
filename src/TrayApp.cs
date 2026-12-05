@@ -1,6 +1,8 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.IO;
 using System.Windows.Forms;
 
 namespace GlobalToneFX;
@@ -42,6 +44,8 @@ public static class TrayApp
         menu.Items.Add(langMenu);
 
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Loc.T("tray.log"), null, (s, e) => OpenLog());
+        menu.Items.Add(Loc.T("tray.uninstall"), null, (s, e) => Uninstall());
         menu.Items.Add(Loc.T("tray.exit"), null, (s, e) => Exit());
 
         tray = new NotifyIcon
@@ -59,8 +63,9 @@ public static class TrayApp
         SingleInstance.StartListening(ShowFormThreadSafe);
 
         // 启动时应用一次已保存参数（生成配置与 IR）
-        bool firstRun = !System.IO.File.Exists(AppPaths.ParamsFile);
-        try { ApoConfig.Apply(EffectsParams.Load(), IrRenderer.DefaultSampleRate); } catch { }
+        bool firstRun = !File.Exists(AppPaths.ParamsFile);
+        try { ApoConfig.Apply(EffectsParams.Load(), IrRenderer.DefaultSampleRate); }
+        catch (Exception ex) { Log.Error("启动时应用配置失败", ex); }
 
         // 第一次启动（还没有任何保存过的参数）直接把面板亮出来——否则用户只看到托盘图标，
         // 不知道程序到底跑没跑起来。
@@ -78,10 +83,87 @@ public static class TrayApp
 
     public static void ShowForm()
     {
-        form.ReloadFromDisk();
-        form.Show();
-        form.WindowState = FormWindowState.Normal;
-        form.Activate();
+        try
+        {
+            form.ReloadFromDisk();
+            form.Show();
+            form.WindowState = FormWindowState.Normal;
+            form.Activate();
+            form.UpdateApoState();
+        }
+        catch (Exception ex) { Log.Error("TrayApp.ShowForm", ex); }
+    }
+
+    /// <summary>托盘菜单「打开日志」：有就直接用默认程序打开，没有就告诉用户文件在哪。</summary>
+    static void OpenLog()
+    {
+        try
+        {
+            if (!Log.Exists)
+            {
+                MessageBox.Show(Loc.T("tray.log.empty") + "\n\n" + Log.FilePath,
+                    Loc.T("msg.title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            Process.Start(new ProcessStartInfo(Log.FilePath) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("TrayApp.OpenLog", ex);
+        }
+    }
+
+    /// <summary>
+    /// 托盘菜单「卸载 / 移除接入」：先提权把 Include 行删掉，再关自启、清数据、退出。
+    /// 删 exe 这一步留给用户（运行中的程序删不掉自己）。
+    /// </summary>
+    static void Uninstall()
+    {
+        if (MessageBox.Show(Loc.T("tray.uninstall.confirm"), Loc.T("msg.title"),
+                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
+            return;
+
+        // 1) 从 Equalizer APO 的 config.txt 里移除（需要管理员）
+        try
+        {
+            var psi = new ProcessStartInfo(Application.ExecutablePath, "--unlink-apo")
+            {
+                UseShellExecute = true,
+                Verb = "runas"
+            };
+            using var proc = Process.Start(psi);
+            proc?.WaitForExit();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("卸载：移除 APO 接入被取消或失败（" + ex.Message + "）");
+        }
+
+        // 2) 关自启 + 清数据
+        Autostart.Set(false);
+        foreach (var f in new[]
+                 {
+                     AppPaths.LiveConfigFile, AppPaths.ParamsFile, AppPaths.ReverbIrFile,
+                     AppPaths.UserPresetsFile, Presets.FilePath,
+                     Path.Combine(AppPaths.DataDir, "app.old.log"),
+                 })
+        {
+            try { if (File.Exists(f)) File.Delete(f); }
+            catch (Exception ex) { Log.Warn("卸载：删不掉 " + f + "（" + ex.Message + "）"); }
+        }
+
+        Log.Info("卸载：已移除 APO 接入、关闭自启、清理数据文件");
+        try
+        {
+            if (Directory.Exists(AppPaths.DataDir) && Directory.GetFileSystemEntries(AppPaths.DataDir).Length == 0)
+                Directory.Delete(AppPaths.DataDir);
+        }
+        catch { }
+
+        MessageBox.Show(Loc.T("tray.uninstall.done"), Loc.T("msg.title"),
+            MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+        Exit();
     }
 
     /// <summary>供单实例信号调用：可能来自后台线程，这里切回 UI 线程。</summary>

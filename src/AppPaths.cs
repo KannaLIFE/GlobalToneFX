@@ -15,6 +15,8 @@ public static class AppPaths
     public static string LiveConfigFile => Path.Combine(DataDir, "apo_live.txt");
     public static string ReverbIrFile => Path.Combine(DataDir, "reverb_ir.wav");
     public static string CliResultFile => Path.Combine(DataDir, "cli_result.txt");
+    public static string LogFile => Path.Combine(DataDir, "app.log");
+    public static string UserPresetsFile => Path.Combine(DataDir, "user_presets.json");
 
     public static void Ensure() => Directory.CreateDirectory(DataDir);
 }

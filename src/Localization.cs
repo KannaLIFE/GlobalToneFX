@@ -29,6 +29,20 @@ public static class Loc
         ["tray.autostart"] = ("开机自启", "Start with Windows"),
         ["tray.exit"] = ("退出", "Exit"),
         ["tray.language"] = ("语言 / Language", "Language / 语言"),
+        ["tray.log"] = ("打开日志", "Open log"),
+        ["tray.log.empty"] = ("还没有日志。程序目前没记下任何异常：", "No log yet — nothing has gone wrong so far:"),
+        ["tray.uninstall"] = ("卸载 / 移除接入…", "Uninstall / Unhook…"),
+        ["tray.uninstall.confirm"] = (
+            "这会：关闭开机自启、把 Include 行从 Equalizer APO 的 config.txt 里移除、\n" +
+            "并删除本程序在公共文档里生成的所有文件（配置、混响 IR、自定义预设、日志）。\n\n" +
+            "之后把 exe 删掉即可。Equalizer APO 本身不受影响，需要的话请单独卸载。\n\n继续？",
+            "This will: turn off start-with-Windows, remove the Include line from Equalizer APO's\n" +
+            "config.txt, and delete every file this app generated under Public Documents\n" +
+            "(config, reverb IR, custom presets, log).\n\n" +
+            "After that just delete the exe. Equalizer APO itself is untouched — uninstall it separately if you like.\n\nContinue?"),
+        ["tray.uninstall.done"] = (
+            "已移除接入并清理数据。\n\n剩下的手工步骤：删掉 GlobalToneFX.exe。",
+            "Unhooked and cleaned up.\n\nRemaining manual step: delete GlobalToneFX.exe."),
 
         // 总开关
         ["main.global"] = ("全局音效（取消勾选 = 旁路，用于 A/B 对比）",
@@ -52,6 +66,13 @@ public static class Loc
         ["preset.ok"] = ("预设已载入：均衡器 {0} 个 / 环境音效 {1} 个。",
                          "Presets loaded: {0} equalizer / {1} environment."),
         ["preset.failed"] = ("预设载入失败：", "Failed to load presets: "),
+        ["preset.save.button"] = ("保存当前为预设…", "Save current as preset…"),
+        ["preset.save.title"] = ("保存预设", "Save preset"),
+        ["preset.save.prompt"] = ("给当前这套参数起个名字（重名会覆盖）：",
+                                  "Name this set of settings (an existing name is overwritten):"),
+        ["preset.saved"] = ("已保存预设「{0}」，在均衡器和环境音效两个下拉里都能选到。",
+                            "Saved preset \"{0}\"; it shows up in both presets lists."),
+        ["preset.save.failed"] = ("保存失败：", "Could not save: "),
 
         // Equalizer APO 接入状态
         ["apo.missing"] = ("未检测到 Equalizer APO —— 它是全局音效的引擎，需要先安装（见 README 第 1 步）。",

@@ -44,7 +44,8 @@ jobs:
           Copy-Item build-self/GlobalToneFX.exe "release/GlobalToneFX-$ver-win-x64-self-contained.exe"
 
           dotnet publish src/GlobalToneFX.csproj -c Release -p:DebugType=None -p:DebugSymbols=false -o build-fw
-          Compress-Archive -Path build-fw/* -DestinationPath "release/GlobalToneFX-$ver-win-x64-framework.zip" -Force
+          Compress-Archive -Path build-fw/*, README.md, README.en.md, CHANGELOG.md `
+            -DestinationPath "release/GlobalToneFX-$ver-win-x64-framework.zip" -Force
 
           Get-ChildItem release | ForEach-Object { "{0,12:N0}  {1}" -f $_.Length, $_.Name }
 

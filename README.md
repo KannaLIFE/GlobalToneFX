@@ -10,6 +10,8 @@
 
 ![界面语言](https://img.shields.io/badge/i18n-简体中文%20%7C%20English-2ea44f)
 
+![面板](docs/panel-zh.png)
+
 ---
 
 ## 它解决什么问题
@@ -126,18 +128,46 @@ GlobalToneFX.exe --watch-presets 300
 ## 命令行
 
 ```powershell
-GlobalToneFX.exe --selftest             # DSP 自检（均衡器增益 + IR 渲染）
+GlobalToneFX.exe --selftest             # 自检：滤波器、IR、防削波、区域设置、原子写
 GlobalToneFX.exe --write-config         # 生成配置 + IR
 GlobalToneFX.exe --render-ir out.wav    # 只渲染混响 IR
 GlobalToneFX.exe --measure-reverb       # 实测混响 T30（可加参数：--measure-reverb 4.5 2）
 GlobalToneFX.exe --list-presets         # 查看预设载入状态与内容
+GlobalToneFX.exe --apo-status           # Equalizer APO 装了没、接入了没、日志在哪
+GlobalToneFX.exe --log [行数]            # 打印日志路径并吐出最后 N 行（默认 40）
+GlobalToneFX.exe --uninstall [--purge]  # 关自启；--purge 连数据目录一起删
 GlobalToneFX.exe --extract-presets      # 从本机客户端提取预设（--no-restore --no-launch --verbose）
 GlobalToneFX.exe --watch-presets [秒]    # 半自动：监听参数文件变化并记录
 GlobalToneFX.exe --dump-ncae [路径]      # 解码 .ncae 音效文件
 GlobalToneFX.exe --enable-autostart     # 开自启
 GlobalToneFX.exe --disable-autostart    # 关自启
+GlobalToneFX.exe --link-apo             # 接入 Equalizer APO（需管理员）
+GlobalToneFX.exe --unlink-apo           # 移除接入（需管理员）
 GlobalToneFX.exe --lang zh|en           # 指定界面语言
 ```
+
+## 自定义预设
+
+调好参数后点面板底部的**「保存当前为预设…」**，起个名字，它会同时出现在均衡器和环境音效
+两个下拉框里（存的是当前这整套参数，两边都能直接选回来）。
+
+存在 `C:\Users\Public\Documents\GlobalToneFX\user_presets.json`，和「内置」「从客户端更新…」
+两份并列显示、同名覆盖；删掉这个文件就等于丢掉自定义预设，其它不受影响。
+
+## 出问题时
+
+托盘右键 →**「打开日志」**（或 `--log`）看最后几十行。托盘程序没有控制台，所有异常
+（写配置失败、IR 渲染异常、APO 没装）都只落在 `C:\Users\Public\Documents\GlobalToneFX\app.log`，
+超过 256 KB 会滚一份 `app.old.log`。
+
+## 卸载
+
+托盘右键 →**「卸载 / 移除接入…」**，它会一次性做完：从 `config.txt` 移除 Include 行（提权）、
+关闭开机自启、删掉数据目录里的配置 / IR / 自定义预设 / 日志。然后自己把 exe 删掉即可。
+
+Equalizer APO 是独立安装的，不受影响——不需要的话到「设置 → 应用」里单独卸载。
+
+命令行等价：`GlobalToneFX.exe --unlink-apo`（需管理员）+ `GlobalToneFX.exe --uninstall --purge`。
 
 ## 混响还原程度（实测）
 

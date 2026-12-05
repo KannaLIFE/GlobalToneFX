@@ -66,8 +66,16 @@ public static class ApoLinker
     {
         try
         {
-            if (!Installed) return 2;
-            if (IsLinked()) return 0;
+            if (!Installed)
+            {
+                Log.Warn("ApoLinker.Link: 未找到 " + ApoConfigFile);
+                return 2;
+            }
+            if (IsLinked())
+            {
+                Log.Info("ApoLinker.Link: 已接入，无需重复写入");
+                return 0;
+            }
 
             var lines = new List<string>(File.ReadAllLines(ApoConfigFile));
             // 去掉末尾空行，视觉上干净一点
@@ -82,10 +90,65 @@ public static class ApoLinker
                 string.Join("\r\n", lines) + "\r\n",
                 new UTF8Encoding(false));
 
-            return IsLinked() ? 0 : 1;
+            if (IsLinked())
+            {
+                Log.Info("ApoLinker.Link: 已写入 " + IncludeLine);
+                return 0;
+            }
+
+            Log.Error("ApoLinker.Link", "写入后仍然读不到 Include 行");
+            return 1;
         }
-        catch
+        catch (Exception ex)
         {
+            Log.Error("ApoLinker.Link", ex);
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// 把 Include 行删掉（卸载时用）。返回 0 = 已移除（或本来就没接），1 = 写失败，2 = 没装 APO。
+    /// </summary>
+    public static int Unlink()
+    {
+        try
+        {
+            if (!Installed)
+            {
+                Log.Warn("ApoLinker.Unlink: 未找到 " + ApoConfigFile);
+                return 2;
+            }
+            if (!IsLinked())
+            {
+                Log.Info("ApoLinker.Unlink: 本来就没接入");
+                return 0;
+            }
+
+            var kept = new List<string>();
+            foreach (var line in File.ReadAllLines(ApoConfigFile))
+            {
+                if (IsOurInclude(line)) continue;
+                if (line.Trim().Equals("# GlobalToneFX", StringComparison.OrdinalIgnoreCase)) continue;
+                kept.Add(line);
+            }
+            while (kept.Count > 0 && kept[kept.Count - 1].Trim().Length == 0) kept.RemoveAt(kept.Count - 1);
+
+            FileUtil.WriteAllTextAtomic(ApoConfigFile,
+                kept.Count == 0 ? "" : string.Join("\r\n", kept) + "\r\n",
+                new UTF8Encoding(false));
+
+            if (!IsLinked())
+            {
+                Log.Info("ApoLinker.Unlink: 已从 config.txt 移除");
+                return 0;
+            }
+
+            Log.Error("ApoLinker.Unlink", "写入后仍然能读到 Include 行");
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("ApoLinker.Unlink", ex);
             return 1;
         }
     }
