@@ -36,10 +36,12 @@ audio from every app ──► [Equalizer APO global engine] ──► sound car
 
 | Package | Size | Requires |
 |---|---|---|
-| `GlobalToneFX-1.0.0-win-x64-self-contained.exe` | **~108 MB** | **nothing** — double-click and run |
-| `GlobalToneFX-1.0.0-win-x64-framework.zip` | **~112 KB** | [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0/runtime) |
+| `GlobalToneFX-*-win-x64-self-contained.exe` | **~108 MB** | **nothing** — double-click and run |
+| `GlobalToneFX-*-win-x64-framework.zip` | **~112 KB** | [.NET 9 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/9.0/runtime) |
 
 Both are functionally identical; the only difference is whether the runtime is bundled. **Want zero hassle → take the big one. Want a small download → take the zip and install the runtime.**
+
+> Grab the latest version from the [Releases](https://github.com/KannaLIFE/GlobalToneFX/releases) page.
 
 ## Install
 

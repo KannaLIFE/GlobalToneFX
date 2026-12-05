@@ -15,6 +15,9 @@ public static class TrayApp
     public static void Run()
     {
         form = new MainForm();
+        // 面板默认是隐藏的，句柄不会被自动创建；提前建好，
+        // 这样第二个实例发来「显示面板」的信号时才能跨线程 BeginInvoke。
+        _ = form.Handle;
         form.FormClosing += (s, e) =>
         {
             if (!exiting) { e.Cancel = true; form.Hide(); }
@@ -52,6 +55,9 @@ public static class TrayApp
 
         Application.ApplicationExit += (s, e) => { tray.Visible = false; tray.Dispose(); };
 
+        // 单实例：第二个实例启动时由它发信号，这里负责把面板亮出来
+        SingleInstance.StartListening(ShowFormThreadSafe);
+
         // 启动时应用一次已保存参数（生成配置与 IR）
         try { ApoConfig.Apply(EffectsParams.Load(), IrRenderer.DefaultSampleRate); } catch { }
 
@@ -75,6 +81,18 @@ public static class TrayApp
         form.Show();
         form.WindowState = FormWindowState.Normal;
         form.Activate();
+    }
+
+    /// <summary>供单实例信号调用：可能来自后台线程，这里切回 UI 线程。</summary>
+    public static void ShowFormThreadSafe()
+    {
+        try
+        {
+            if (form == null) return;
+            if (form.InvokeRequired) form.BeginInvoke(new Action(ShowForm));
+            else ShowForm();
+        }
+        catch { }
     }
 
     public static void Exit()

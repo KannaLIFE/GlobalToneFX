@@ -36,6 +36,11 @@ static class Program
 
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+
+        // 单实例：已经有托盘实例在跑就不再起第二个（两个进程会同时写同一份配置和 IR），
+        // 改成通知那个实例把面板亮出来，自己退出。
+        if (!SingleInstance.TryAcquire()) return 0;
+
         TrayApp.Run();
         return 0;
     }

@@ -35,10 +35,12 @@ Windows 本身没有系统级均衡器。要在系统层处理所有音频，只
 
 | 版本 | 大小 | 需要什么 |
 |---|---|---|
-| `GlobalToneFX-1.0.0-win-x64-self-contained.exe` | **约 108 MB** | **什么都不用装**，双击即用 |
-| `GlobalToneFX-1.0.0-win-x64-framework.zip` | **约 112 KB** | 需要先装 [.NET 9 桌面运行时](https://dotnet.microsoft.com/download/dotnet/9.0/runtime) |
+| `GlobalToneFX-*-win-x64-self-contained.exe` | **约 108 MB** | **什么都不用装**，双击即用 |
+| `GlobalToneFX-*-win-x64-framework.zip` | **约 112 KB** | 需要先装 [.NET 9 桌面运行时](https://dotnet.microsoft.com/download/dotnet/9.0/runtime) |
 
 两个版本功能完全一样，只是运行时是否打包的区别。**想省事就下大的，想省流量就下小的再装运行时。**
+
+> 到 [Releases](https://github.com/KannaLIFE/GlobalToneFX/releases) 页面挑最新一版下载。
 
 ## 安装
 
