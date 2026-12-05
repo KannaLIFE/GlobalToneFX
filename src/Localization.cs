@@ -39,6 +39,19 @@ public static class Loc
         ["eq.enable"] = ("启用均衡器", "Enable equalizer"),
         ["preset.label"] = ("预设：", "Preset:"),
         ["preset.none"] = ("（未载入预设）", "(no presets loaded)"),
+        ["preset.extract"] = ("提取预设…", "Extract presets…"),
+        ["preset.extract.confirm"] = (
+            "将从本机已安装的播放器客户端里读取音效预设，需要客户端登录过。\n\n" +
+            "提取时会弹出一个控制台窗口显示进度；如果自动点击不成功，请手动打开客户端的「音效」面板再试一次。\n\n继续？",
+            "This reads the effect presets from the player client installed on this PC (it must have been signed in).\n\n" +
+            "A console window shows progress. If automatic clicking fails, open the client's sound-effect panel manually and retry.\n\nContinue?"),
+        ["preset.missing"] = ("尚未提取预设 —— 本程序不附带任何预设数据，首次使用请点下面的按钮，从你的客户端读取一次。",
+                              "No presets yet — this app ships no preset data. On first use, click the button below to read them from your client."),
+        ["preset.extracting"] = ("正在提取，请在弹出的控制台窗口里看进度…",
+                                 "Extracting — see the console window for progress…"),
+        ["preset.ok"] = ("预设已载入：均衡器 {0} 个 / 环境音效 {1} 个。",
+                         "Presets loaded: {0} equalizer / {1} environment."),
+        ["preset.failed"] = ("没取到预设：", "No presets obtained: "),
 
         // 增强音效
         ["section.se"] = ("增强音效", "Enhancement"),

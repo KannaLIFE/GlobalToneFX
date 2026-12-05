@@ -55,6 +55,10 @@ public static class TrayApp
         // 启动时应用一次已保存参数（生成配置与 IR）
         try { ApoConfig.Apply(EffectsParams.Load(), IrRenderer.DefaultSampleRate); } catch { }
 
+        // 首次使用（还没提取过预设）直接把面板亮出来——否则用户只看到托盘图标，
+        // 根本不知道要先点「提取预设…」。
+        if (!Presets.Loaded) ShowForm();
+
         Application.Run();
     }
 

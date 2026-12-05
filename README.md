@@ -3,7 +3,8 @@
 把播放器里的**均衡器 / 环境音效（混响）/ 增强音效**搬到 **Windows 全局**——所有程序的声音都先经过这套处理再输出，并做成托盘常驻、开机自启的小工具。
 
 > **本项目与任何音乐软件厂商无关，不是官方项目。**
-> 预设参数由使用者在自己的客户端上提取，随程序内置一份；仓库不含任何厂商的程序文件。
+> **仓库和发布包里都不含任何预设数据**——预设由使用者在自己的客户端上提取一次，存在本机。
+> 代码里也不含任何厂商的程序文件。
 
 ![界面语言](https://img.shields.io/badge/i18n-简体中文%20%7C%20English-2ea44f)
 
@@ -56,7 +57,10 @@ Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
 
 ### 第 3 步：运行
 
-双击 `GlobalToneFX.exe` 驻留托盘。预设已经内置，直接选就行。
+双击 `GlobalToneFX.exe` 驻留托盘。
+
+**第一次用先点面板顶部的「提取预设…」**——本程序不附带预设，要从你本机的客户端读一次，
+详见下一节。
 
 | 操作 | 效果 |
 |---|---|
@@ -64,6 +68,35 @@ Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
 | 右键托盘图标 | 打开控制面板 / 开机自启 / 语言 / 退出 |
 | 关掉面板窗口 | 收进托盘，不退出 |
 | 面板里点「应用到全局」 | 写入配置 + 重建混响 IR |
+
+## 预设从哪来（第一次必看）
+
+**仓库和发布包里都不含任何预设数据。** 那 23 个均衡器预设和 10 个环境音效，
+是运行时从你自己安装的播放器客户端里读出来的，所以第一次用要提取一次。
+
+最省事：**点面板顶部的「提取预设…」按钮**，确认后程序会自动跑一遍提取，
+结束后自动刷新预设下拉框。
+
+等价命令行：
+
+```powershell
+GlobalToneFX.exe --extract-presets
+```
+
+> ⚠️ **运行前必须先手动打开播放器的「音效」面板**（点到能看见均衡器滑杆那一页）。
+> 音效面板是客户端的独立子页面，程序没法自己打开它，只能等你打开后再接上。
+
+成功后写出 `C:\Users\Public\Documents\GlobalToneFX\presets_extracted.json`，之后每次启动自动载入。
+
+没提取之前程序照样能用——10 段 EQ、低音/高音、混响参数都能手调，只是预设下拉是灰的。
+
+自动提取失败时用兜底模式——你自己点预设，程序只监听参数变化：
+
+```powershell
+GlobalToneFX.exe --watch-presets 300
+```
+
+用 `--list-presets` 可以确认当前载入状态。
 
 ## 语言
 
@@ -73,26 +106,6 @@ Include: C:\Users\Public\Documents\GlobalToneFX\apo_live.txt
 
 配置数字一律用 `.` 作小数点（内部强制 `InvariantCulture`），避免德语/法语等区域写出
 `-12,09` 导致 Equalizer APO 解析失败。
-
-## 更新预设（可选）
-
-程序内置了一份预设。想换成自己客户端上的版本时：
-
-```powershell
-GlobalToneFX.exe --extract-presets
-```
-
-> ⚠️ **运行前必须先手动打开播放器的「音效」面板**（点到能看见均衡器滑杆那一页）。
-> 音效面板是客户端的独立子页面，程序没法自己打开它，只能等你打开后再接上。
-
-成功后写出 `C:\Users\Public\Documents\GlobalToneFX\presets_extracted.json`，**下次启动会优先用它**。
-用 `--list-presets` 可以确认当前用的是哪一份。
-
-自动提取失败时用兜底模式——你自己点预设，程序只监听参数变化：
-
-```powershell
-GlobalToneFX.exe --watch-presets 300
-```
 
 ## 从源码构建
 
@@ -108,7 +121,7 @@ GlobalToneFX.exe --selftest             # DSP 自检（均衡器增益 + IR 渲�
 GlobalToneFX.exe --write-config         # 生成配置 + IR
 GlobalToneFX.exe --render-ir out.wav    # 只渲染混响 IR
 GlobalToneFX.exe --measure-reverb       # 实测混响 T30（可加参数：--measure-reverb 4.5 2）
-GlobalToneFX.exe --list-presets         # 查看当前预设来源与内容
+GlobalToneFX.exe --list-presets         # 查看预设载入状态与内容
 GlobalToneFX.exe --extract-presets      # 从本机客户端提取预设（--no-restore --no-launch --verbose）
 GlobalToneFX.exe --watch-presets [秒]    # 半自动：监听参数文件变化并记录
 GlobalToneFX.exe --dump-ncae [路径]      # 解码 .ncae 音效文件
@@ -163,4 +176,7 @@ GlobalToneFX.exe --lang zh|en           # 指定界面语言
 
 ## 许可
 
-代码 MIT。预设参数是运行时数据，不在本许可范围内。
+代码 MIT。
+
+**本仓库不含任何预设数据、音频素材或厂商程序文件**——预设是使用者在自己的客户端上提取的
+运行时数据，存放在用户的 `C:\Users\Public\Documents\GlobalToneFX\`，不进仓库、也不在 MIT 范围内。

@@ -26,6 +26,9 @@ public class MainForm : Form
     Label lblWet, lblDecay;
 
     Label status;
+    Label lblPresetState;
+    Label lblPresetPath;
+    Button btnExtract;
     bool loading;
 
     static readonly Font UIFont = new Font("Microsoft YaHei UI", 11F);
@@ -64,6 +67,9 @@ public class MainForm : Form
         chkGlobal = new CheckBox { Text = Loc.T("main.global"), AutoSize = true, Checked = p.GlobalEnabled, Font = BoldFont, Margin = new Padding(0, 0, 0, 10) };
         chkGlobal.CheckedChanged += (s, e) => { if (!loading) { p.GlobalEnabled = chkGlobal.Checked; ApplyNow(); } };
         root.Controls.Add(chkGlobal);
+
+        // ---------- 预设横幅（首次使用要提取一次） ----------
+        root.Controls.Add(BuildPresetBanner());
 
         // ---------- 均衡器 ----------
         root.Controls.Add(SectionTitle(Loc.T("section.eq")));
@@ -144,6 +150,120 @@ public class MainForm : Form
 
     Label SectionTitle(string t)
         => new Label { Text = t, AutoSize = true, Font = TitleFont, ForeColor = Color.FromArgb(28, 56, 110), Margin = new Padding(0, 6, 0, 2) };
+
+    /// <summary>
+    /// 预设横幅：本程序不附带任何预设数据，首次使用必须从本机客户端提取一次。
+    /// 用一个显眼的按钮承载这件事，而不是让用户对着空的预设下拉发呆。
+    /// </summary>
+    Control BuildPresetBanner()
+    {
+        var box = new FlowLayoutPanel
+        {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.TopDown, WrapContents = false,
+            Margin = new Padding(0, 0, 0, 10)
+        };
+
+        lblPresetState = new Label
+        {
+            AutoSize = true, MaximumSize = new Size(980, 0),
+            Margin = new Padding(0, 0, 0, 4)
+        };
+
+        var row = new FlowLayoutPanel
+        {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight, WrapContents = false,
+            Margin = new Padding(0, 0, 0, 0)
+        };
+        btnExtract = new Button { Text = Loc.T("preset.extract"), AutoSize = true, Margin = new Padding(0, 0, 12, 0) };
+        btnExtract.Click += OnExtractClicked;
+        lblPresetPath = new Label
+        {
+            Text = Presets.FilePath, AutoSize = true,
+            ForeColor = Color.FromArgb(120, 124, 132),
+            Margin = new Padding(0, 7, 0, 0)
+        };
+        row.Controls.Add(btnExtract);
+        row.Controls.Add(lblPresetPath);
+
+        box.Controls.Add(lblPresetState);
+        box.Controls.Add(row);
+        UpdatePresetBanner();
+        return box;
+    }
+
+    void UpdatePresetBanner()
+    {
+        if (lblPresetState == null) return;
+        if (Presets.Loaded)
+        {
+            lblPresetState.ForeColor = Color.FromArgb(30, 110, 60);
+            lblPresetState.Text = Loc.F("preset.ok", Presets.Eq.Length, Presets.Env.Length);
+        }
+        else
+        {
+            lblPresetState.ForeColor = Color.FromArgb(165, 55, 45);
+            lblPresetState.Text = Presets.Missing
+                ? Loc.T("preset.missing")
+                : Loc.T("preset.failed") + Presets.LastError;
+        }
+        if (lblPresetPath != null) lblPresetPath.Text = Presets.FilePath;
+    }
+
+    void RefreshPresetCombos()
+    {
+        loading = true;
+        comboEq.Items.Clear();
+        comboEq.Items.AddRange(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { Loc.T("preset.none") });
+        comboEq.Enabled = Presets.Eq.Length > 0;
+        comboEnv.Items.Clear();
+        comboEnv.Items.AddRange(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { Loc.T("preset.none") });
+        comboEnv.Enabled = Presets.Env.Length > 0;
+        loading = false;
+    }
+
+    /// <summary>
+    /// 「提取预设」：调用自己的 --extract-presets 子进程，它会自己开一个控制台显示进度，
+    /// 结束后回到这里重载预设并刷新下拉框。
+    /// </summary>
+    async void OnExtractClicked(object sender, EventArgs e)
+    {
+        if (MessageBox.Show(Loc.T("preset.extract.confirm"), Loc.T("msg.title"),
+                MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
+            return;
+
+        btnExtract.Enabled = false;
+        lblPresetState.ForeColor = Color.FromArgb(28, 56, 110);
+        lblPresetState.Text = Loc.T("preset.extracting");
+        try
+        {
+            var psi = new ProcessStartInfo(Application.ExecutablePath, "--extract-presets")
+            {
+                UseShellExecute = true
+            };
+            using (var proc = Process.Start(psi))
+            {
+                if (proc != null) await Task.Run(() => proc.WaitForExit());
+            }
+
+            Presets.Reload();
+            RefreshPresetCombos();
+        }
+        catch (Exception ex)
+        {
+            Presets.Reload();
+            lblPresetState.ForeColor = Color.FromArgb(165, 55, 45);
+            lblPresetState.Text = Loc.T("preset.failed") + ex.Message;
+            return;
+        }
+        finally
+        {
+            btnExtract.Enabled = true;
+        }
+
+        UpdatePresetBanner();
+    }
 
     Panel BuildEqBand(int i)
     {

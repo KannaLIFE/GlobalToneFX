@@ -11,8 +11,10 @@ namespace GlobalToneFX;
 /// 预设库加载器。
 ///
 /// 本仓库**不包含任何预设数据**：预设参数属于其原始软件厂商，随仓库分发不合适。
-/// 使用者需要在自己机器上运行一次 <c>--extract-presets</c>（或 <c>--watch-presets</c>）
-/// 生成本地文件，这里再把它读进来。
+/// 使用者需要在自己机器上运行一次 <c>--extract-presets</c>（或 <c>--watch-presets</c>，
+/// 或界面上的「提取预设」按钮）生成本地文件，这里再把它读进来。
+///
+/// 也就是说：程序本体只有「处理」能力，预设永远是使用者本机运行时产生的数据。
 ///
 /// 文件路径：数据目录下 presets_extracted.json
 /// 结构：
@@ -48,6 +50,9 @@ public static class Presets
     /// <summary>最近一次加载的错误（空字符串表示成功）。</summary>
     public static string LastError { get; private set; } = "";
 
+    /// <summary>预设文件还不存在（还没提取过），区别于「文件坏了」。</summary>
+    public static bool Missing { get; private set; }
+
     public static bool Loaded => Eq.Length > 0 || Env.Length > 0;
 
     /// <summary>预设文件路径（与提取工具输出位置一致）。</summary>
@@ -58,60 +63,39 @@ public static class Presets
 
     public static EnvPreset EnvByName(string name) => Env.FirstOrDefault(e => e.Name == name);
 
+    /// <summary>
+    /// 只从本地提取文件载入。没有内置回退——仓库里没有预设数据。
+    /// </summary>
     public static bool Reload()
     {
         LastError = "";
+        Missing = false;
         Eq = Array.Empty<EqPreset>();
         Env = Array.Empty<EnvPreset>();
 
-        // 1) 优先用使用者自己提取出来的文件
-        if (File.Exists(FilePath))
+        if (!File.Exists(FilePath))
         {
-            try
-            {
-                if (LoadFrom(File.ReadAllText(FilePath, Encoding.UTF8)))
-                {
-                    Source = FilePath;
-                    return true;
-                }
-            }
-            catch (Exception ex)
-            {
-                LastError = Path.GetFileName(FilePath) + ": " + ex.Message;
-            }
+            Missing = true;
+            LastError = "找不到预设文件";
+            return false;
         }
 
-        // 2) 回退到程序内置的预设（随 exe 打包）
         try
         {
-            var asm = typeof(Presets).Assembly;
-            using var stream = asm.GetManifestResourceStream("GlobalToneFX.presets.json");
-            if (stream != null)
+            if (!LoadFrom(File.ReadAllText(FilePath, Encoding.UTF8)))
             {
-                using var sr = new StreamReader(stream, Encoding.UTF8);
-                if (LoadFrom(sr.ReadToEnd()))
-                {
-                    Source = "内置（内嵌资源）";
-                    return true;
-                }
-            }
-            else if (string.IsNullOrEmpty(LastError))
-            {
-                LastError = "内置预设资源缺失";
+                LastError = Path.GetFileName(FilePath) + " 内没有可用的预设条目";
+                return false;
             }
         }
         catch (Exception ex)
         {
-            LastError = "内置预设读取失败: " + ex.Message;
+            LastError = Path.GetFileName(FilePath) + ": " + ex.Message;
+            return false;
         }
 
-        if (string.IsNullOrEmpty(LastError))
-            LastError = "没有可用的预设（本地文件不存在，内置资源也不可用）";
-        return false;
+        return true;
     }
-
-    /// <summary>当前预设的来源说明：本地文件路径，或「内置（内嵌资源）」。</summary>
-    public static string Source { get; private set; } = "";
 
     static bool LoadFrom(string json)
     {

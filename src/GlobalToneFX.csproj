@@ -13,9 +13,5 @@
     <AssemblyTitle>GlobalToneFX</AssemblyTitle>
     <Description>System-wide audio effects (equalizer / reverb / enhancement) for Windows via Equalizer APO</Description>
   </PropertyGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="presets.json">
-      <LogicalName>GlobalToneFX.presets.json</LogicalName>
-    </EmbeddedResource>
-  </ItemGroup>
+  <!-- 本仓库不包含任何预设数据，故这里没有 EmbeddedResource 项。 -->
 </Project>

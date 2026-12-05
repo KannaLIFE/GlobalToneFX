@@ -24,7 +24,7 @@ static class Program
         Loc.Init(forcedLang);
         args = rest.ToArray();
 
-        // 预设：优先用本地提取的文件，没有就用内置的
+        // 预设：只从本地提取文件读，仓库里没有任何预设数据
         Presets.Reload();
 
         if (args.Length > 0)
@@ -46,7 +46,7 @@ static class Program
         Cli.WriteLine("预设文件: " + Presets.FilePath);
         if (!Presets.Loaded)
         {
-            Cli.WriteLine("状态: 未载入");
+            Cli.WriteLine("状态: 未载入" + (Presets.Missing ? "（尚未提取）" : "（文件有问题）"));
             Cli.WriteLine("原因: " + (string.IsNullOrEmpty(Presets.LastError) ? "文件内没有可用条目" : Presets.LastError));
             Cli.WriteLine("请先运行 --extract-presets 或 --watch-presets 生成预设。");
             return 1;
