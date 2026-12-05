@@ -65,6 +65,36 @@ public class EffectsParams
 
     public static EffectsParams Default() => new EffectsParams();
 
+    /// <summary>
+    /// 把一条环境预设的参数套到当前设置上（含三段音调控制 tc）。
+    ///
+    /// 之前这段逻辑散在界面里，漏掉了 Tc —— 于是预设里的三段音调从来没生效过。
+    /// 挪到这里以后自检可以直接验证。
+    /// </summary>
+    public void ApplyEnvPreset(Presets.EnvPreset ep)
+    {
+        if (ep == null) return;
+        ReverbPredelayMs = ep.PreDelayMs;
+        ReverbDecaySec = ep.DecaySec;
+        ReverbHfDamping = ep.HfDamping;
+        ReverbDensity = ep.Density;
+        ReverbDiffusion = ep.Diffusion;
+        ReverbStereoWidth = ep.SWidth;
+        ReverbWetDb = ep.WetDb;
+        ReverbErDb = ep.ErDb;
+        ReverbDryDb = ep.DryDb;
+
+        var src = ep.Tc ?? Array.Empty<TcBand>();
+        var copy = new TcBand[src.Length];
+        for (int i = 0; i < src.Length; i++)
+        {
+            var b = src[i];
+            if (b == null) continue;
+            copy[i] = new TcBand { Curve = b.Curve, Freq = b.Freq, GainDb = b.GainDb, Q = b.Q };
+        }
+        TcBands = copy;
+    }
+
     public EffectsParams Clone()
     {
         var p = (EffectsParams)MemberwiseClone();

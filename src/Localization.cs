@@ -83,6 +83,14 @@ public static class Loc
         ["apo.linking"] = ("正在请求管理员权限并写入配置…", "Requesting administrator rights and writing the config…"),
         ["apo.linked"] = ("已接入 Equalizer APO。", "Connected to Equalizer APO."),
 
+        // 混响音调控制（rvb.tc 三段）
+        ["section.rvb.tc"] = ("混响音调（三段）", "Reverb tone (3 bands)"),
+        ["rvb.tc.note"] = ("低架 / 中峰 / 高架，只作用于混响湿声。选环境预设时会跟着变，手动拖过之后以你拖的为准；增益为 0 的那段不生效。",
+                           "Low shelf / peaking / high shelf, applied to the reverb wet signal only. It follows the environment preset; once you move a slider your value wins. A band at 0 dB is skipped."),
+        ["rvb.tc.low"] = ("低架", "Low shelf"),
+        ["rvb.tc.mid"] = ("中峰", "Peak"),
+        ["rvb.tc.high"] = ("高架", "High shelf"),
+
         // 增强音效
         ["section.se"] = ("增强音效", "Enhancement"),
         ["se.enable"] = ("启用增强音效", "Enable enhancement"),

@@ -68,6 +68,7 @@ public static class SelfTest
         fails += CheckInvariantCulture();
         fails += CheckAtomicWrite();
         fails += CheckUserPresetRoundTrip();
+        fails += CheckTcAffectsReverb();
 
         Cli.WriteLine(fails == 0 ? "SELFTEST PASS" : "SELFTEST FAIL");
         return fails == 0 ? 0 : 1;
@@ -281,6 +282,87 @@ public static class SelfTest
                 Cli.WriteLine("  WARN：还原 user_presets.json 失败 —— " + ex.Message);
             }
         }
+    }
+
+    /// <summary>
+    /// 三段音调控制（rvb.tc）必须真的作用到混响湿声上。
+    ///
+    /// 这里踩过一个坑：界面上选环境预设时漏了复制 Tc，于是 10 个预设的三段音调从来没生效过，
+    /// 而且不会有任何报错。所以两项都查——预设能不能搬到参数里，参数能不能改变 IR。
+    /// </summary>
+    static int CheckTcAffectsReverb()
+    {
+        Cli.WriteLine("=== 三段音调控制：预设搬运 + 真的改变混响 ===");
+
+        // 1) 预设 → 参数：tc 有没有跟着走
+        Presets.EnvPreset probe = null;
+        foreach (var e in Presets.Env)
+            if (e.Tc != null && e.Tc.Length > 0) { probe = e; break; }
+
+        if (probe == null)
+        {
+            Cli.WriteLine("  FAIL：没有任何环境预设带 tc");
+            return 1;
+        }
+
+        var moved = EffectsParams.Default();
+        moved.ApplyEnvPreset(probe);
+        bool carryOk = moved.TcBands != null && moved.TcBands.Length == probe.Tc.Length
+                       && Math.Abs(moved.TcBands[0].GainDb - probe.Tc[0].GainDb) < 1e-9
+                       && Math.Abs(moved.TcBands[0].Freq - probe.Tc[0].Freq) < 1e-9;
+        Cli.WriteLine($"  预设「{probe.Name}」的 {probe.Tc.Length} 段 tc {(carryOk ? "已搬进参数 OK" : "没搬进来 FAIL")}");
+        if (!carryOk) return 1;
+
+        // 2) 参数 → IR：关掉干声，只留湿声，量 8 kHz 高架 −12 dB 有没有落到频响上
+        int fs = IrRenderer.DefaultSampleRate;
+        var flat = EffectsParams.Default();
+        flat.ReverbOn = true;
+        flat.ReverbDryDb = -60;                    // 干声压掉，避免 1.0 的冲激掩盖湿声
+        flat.TcBands = System.Array.Empty<EffectsParams.TcBand>();
+
+        var cut = flat.Clone();
+        cut.TcBands = new[]
+        {
+            new EffectsParams.TcBand { Curve = 2, Freq = 8000, GainDb = -12, Q = 0.5 },
+        };
+
+        double flat8k = IrMagnitude(flat, fs, 8000);
+        double cut8k = IrMagnitude(cut, fs, 8000);
+        double flat200 = IrMagnitude(flat, fs, 200);
+        double cut200 = IrMagnitude(cut, fs, 200);
+
+        if (flat8k <= 0 || flat200 <= 0)
+        {
+            Cli.WriteLine("  FAIL：基准 IR 频谱为空，无法比较");
+            return 1;
+        }
+
+        // 高架在拐点上衰减约一半（−6 dB），400 Hz 处应当几乎不变
+        double db8k = 20 * Math.Log10(cut8k / flat8k);
+        double db200 = 20 * Math.Log10(cut200 / flat200);
+        bool bandOk = db8k < -3.0 && db8k > -9.0;
+        bool elseOk = Math.Abs(db200) < 0.5;
+
+        Cli.WriteLine($"  8 kHz（拐点）{db8k,6:0.00} dB  {(bandOk ? "OK" : "FAIL")}");
+        Cli.WriteLine($"  200 Hz（应不受影响）{db200,6:0.00} dB  {(elseOk ? "OK" : "FAIL")}");
+        return bandOk && elseOk ? 0 : 1;
+    }
+
+    static double IrMagnitude(EffectsParams p, int fs, double f)
+    {
+        int len = IrRenderer.IrLength(fs, p);
+        var L = new float[len];
+        var R = new float[len];
+        IrRenderer.Render(L, R, fs, p);
+
+        double re = 0, im = 0;
+        for (int n = 0; n < len; n++)
+        {
+            double w = 2 * Math.PI * f * n / fs;
+            re += L[n] * Math.Cos(w);
+            im -= L[n] * Math.Sin(w);
+        }
+        return Math.Sqrt(re * re + im * im);
     }
 
     static double? FirstNumber(string s)

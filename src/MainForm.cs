@@ -28,6 +28,10 @@ public class MainForm : Form
     Label status;
     Label lblPresetState;
     Label lblPresetPath;
+    Label tcTitle, tcNote;
+    readonly ComboBox[] tcFreq = new ComboBox[3];
+    readonly TrackBar[] tcGain = new TrackBar[3];
+    readonly Label[] tcVal = new Label[3];
     Button btnExtract;
     Label lblApoState;
     Button btnLinkApo;
@@ -124,6 +128,17 @@ public class MainForm : Form
 
         root.Controls.Add(BuildSliderRow(Loc.T("rvb.wet"), -400, 0, out barWet, out lblWet, OnWetChanged, "dB"));
         root.Controls.Add(BuildSliderRow(Loc.T("rvb.decay"), 5, 100, out barDecay, out lblDecay, OnDecayChanged, "s"));
+
+        // ---------- 混响音调控制（rvb.tc 三段） ----------
+        tcTitle = SectionTitle(Loc.T("section.rvb.tc"));
+        tcNote = new Label
+        {
+            Text = Loc.T("rvb.tc.note"), AutoSize = true, MaximumSize = new Size(900, 0),
+            ForeColor = Color.FromArgb(120, 124, 132), Margin = new Padding(4, 0, 4, 4)
+        };
+        root.Controls.Add(tcTitle);
+        root.Controls.Add(tcNote);
+        for (int i = 0; i < 3; i++) root.Controls.Add(BuildTcRow(i));
 
         // ---------- 按钮 ----------
         var btnRow = new FlowLayoutPanel
@@ -402,10 +417,147 @@ public class MainForm : Form
         return band;
     }
 
-    Control BuildSliderRow(string title, int min, int max,
-                           out TrackBar bar, out Label lbl, EventHandler onChange, string unit)
+    /// <summary>三段音调控制里各段的曲线类型（0=低架 1=峰 2=高架），与客户端数据一致。</summary>
+    static readonly int[] TcCurves = { 0, 1, 2 };
+
+    /// <summary>各段可选的频点；预设里用到的值都在这里面。</summary>
+    static readonly int[][] TcFreqChoices =
+    {
+        new[] { 80, 100, 125, 160, 200, 250, 315, 400 },
+        new[] { 500, 750, 1000, 1500, 2000, 3000, 4000 },
+        new[] { 4000, 6000, 8000, 10000, 12000, 16000 },
+    };
+
+    static readonly int[] TcDefaultFreq = { 200, 2000, 8000 };
+
+    /// <summary>第 i 段（0/1/2）的一行：段名 + 频率 + 增益。</summary>
+    Control BuildTcRow(int i)
     {
         var tlp = new TableLayoutPanel
+        {
+            ColumnCount = 4, RowCount = 1,
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Margin = new Padding(4, 2, 4, 2)
+        };
+        tlp.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tlp.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tlp.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 330));
+        tlp.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        var cap = new Label
+        {
+            Text = Loc.T(i == 0 ? "rvb.tc.low" : i == 1 ? "rvb.tc.mid" : "rvb.tc.high"),
+            AutoSize = true, Width = 72, MinimumSize = new Size(72, 0),
+            TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 8, 10, 0)
+        };
+
+        tcFreq[i] = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList, Width = 96, Font = UIFont,
+            Margin = new Padding(0, 6, 12, 0)
+        };
+        foreach (var f in TcFreqChoices[i])
+            tcFreq[i].Items.Add(f >= 1000 ? (f / 1000.0).ToString("0.#") + "k" : f + " Hz");
+        tcFreq[i].Tag = i;
+        tcFreq[i].SelectedIndexChanged += OnTcFreqChanged;
+
+        tcGain[i] = new TrackBar
+        {
+            Minimum = -120, Maximum = 120, TickStyle = TickStyle.None,
+            Width = 330, Height = 34, Anchor = AnchorStyles.Left | AnchorStyles.Right
+        };
+        tcGain[i].Tag = i;
+        tcGain[i].ValueChanged += OnTcGainChanged;
+
+        tcVal[i] = new Label
+        {
+            Text = "0.0 dB", AutoSize = true, MinimumSize = new Size(90, 0),
+            TextAlign = ContentAlignment.MiddleLeft, Font = BoldFont,
+            ForeColor = Color.FromArgb(28, 56, 110), Margin = new Padding(12, 0, 0, 0)
+        };
+
+        tlp.Controls.Add(cap, 0, 0);
+        tlp.Controls.Add(tcFreq[i], 1, 0);
+        tlp.Controls.Add(tcGain[i], 2, 0);
+        tlp.Controls.Add(tcVal[i], 3, 0);
+        return tlp;
+    }
+
+    /// <summary>
+    /// 保证 p.TcBands 恰好有三段、曲线类型是「低架 / 峰 / 高架」。
+    /// 预设里有时段数是空的（老数据），这里补成 0 dB 的三段。
+    /// </summary>
+    void EnsureTcBands()
+    {
+        var src = p.TcBands;
+        var arr = new EffectsParams.TcBand[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var b = src != null && i < src.Length ? src[i] : null;
+            arr[i] = new EffectsParams.TcBand
+            {
+                Curve = TcCurves[i],
+                Freq = b != null && b.Freq > 0 ? b.Freq : TcDefaultFreq[i],
+                GainDb = b?.GainDb ?? 0,
+                Q = b != null && b.Q > 0 ? b.Q : (i == 0 ? 1.0 : 0.5),
+            };
+        }
+        p.TcBands = arr;
+    }
+
+    /// <summary>把 p.TcBands 刷到三段控件上（不触发回写）。</summary>
+    void SyncTcToUi()
+    {
+        EnsureTcBands();
+        bool wasLoading = loading;
+        loading = true;
+        for (int i = 0; i < 3; i++)
+        {
+            var b = p.TcBands[i];
+
+            int idx = -1;
+            for (int k = 0; k < TcFreqChoices[i].Length; k++)
+                if (Math.Abs(TcFreqChoices[i][k] - b.Freq) < 0.5) { idx = k; break; }
+
+            if (idx < 0)
+            {
+                // 预设里出现了列表中没收录的频点：临时插进去，别把它悄悄改掉
+                tcFreq[i].Items.Add(b.Freq >= 1000 ? (b.Freq / 1000.0).ToString("0.#") + "k" : b.Freq + " Hz");
+                idx = tcFreq[i].Items.Count - 1;
+            }
+            tcFreq[i].SelectedIndex = idx;
+
+            tcGain[i].Value = (int)Math.Round(Math.Clamp(b.GainDb, -12, 12) * 10);
+            tcVal[i].Text = b.GainDb.ToString("0.0") + " dB";
+        }
+        loading = wasLoading;
+    }
+
+    void OnTcFreqChanged(object sender, EventArgs e)
+    {
+        if (loading) return;
+        var c = (ComboBox)sender;
+        int i = (int)c.Tag;
+        if (c.SelectedIndex < 0) return;
+        EnsureTcBands();
+        p.TcBands[i].Freq = TcFreqChoices[i].Length > c.SelectedIndex
+            ? TcFreqChoices[i][c.SelectedIndex]
+            : p.TcBands[i].Freq;   // 临时插入的项：保持原值
+    }
+
+    void OnTcGainChanged(object sender, EventArgs e)
+    {
+        if (loading) return;
+        var bar = (TrackBar)sender;
+        int i = (int)bar.Tag;
+        EnsureTcBands();
+        p.TcBands[i].GainDb = bar.Value / 10.0;
+        tcVal[i].Text = p.TcBands[i].GainDb.ToString("0.0") + " dB";
+    }
+
+    Control BuildSliderRow(string title, int min, int max,
+                           out TrackBar bar, out Label lbl, EventHandler onChange, string unit)
+    {        var tlp = new TableLayoutPanel
         {
             ColumnCount = 3, RowCount = 1,
             AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
@@ -458,6 +610,7 @@ public class MainForm : Form
         barDecay.Value = (int)Math.Round(p.ReverbDecaySec * 10);
         lblWet.Text = p.ReverbWetDb.ToString("0.0") + " dB";
         lblDecay.Text = p.ReverbDecaySec.ToString("0.0") + " s";
+        SyncTcToUi();
         loading = false;
     }
 
@@ -483,19 +636,12 @@ public class MainForm : Form
         if (c.SelectedIndex < 0) return;
         if (c.SelectedIndex >= Presets.Env.Length) return;
         var ep = Presets.Env[c.SelectedIndex];
-        p.ReverbPredelayMs = ep.PreDelayMs;
-        p.ReverbDecaySec = ep.DecaySec;
-        p.ReverbHfDamping = ep.HfDamping;
-        p.ReverbDensity = ep.Density;
-        p.ReverbDiffusion = ep.Diffusion;
-        p.ReverbStereoWidth = ep.SWidth;
-        p.ReverbWetDb = ep.WetDb;
-        p.ReverbErDb = ep.ErDb;
-        p.ReverbDryDb = ep.DryDb;
+        p.ApplyEnvPreset(ep);          // 含三段音调控制 tc（以前漏了这一段）
         barWet.Value = (int)Math.Round(ep.WetDb * 10);
         barDecay.Value = (int)Math.Round(ep.DecaySec * 10);
         lblWet.Text = ep.WetDb.ToString("0.0") + " dB";
         lblDecay.Text = ep.DecaySec.ToString("0.0") + " s";
+        SyncTcToUi();
     }
 
     void OnEqChanged(object sender, EventArgs e)

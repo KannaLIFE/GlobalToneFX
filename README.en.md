@@ -116,6 +116,25 @@ crosses full scale.
 The peak is recorded in the config next to the value — `Preamp: -10.61 dB` sits above
 `# 链路峰值 +10.61 dB`. If those two disagree, the file was edited by hand.
 
+## Reverb tone (3 bands)
+
+Under the environment section there is a “Reverb tone (3 bands)” block, mirroring `rvb.tc` in the
+client's data:
+
+| Band | Shape | Frequency | Gain |
+|---|---|---|---|
+| Low shelf | LS | 80 Hz – 400 Hz | ±12 dB |
+| Peak | PK | 500 Hz – 4 kHz | ±12 dB |
+| High shelf | HS | 4 kHz – 16 kHz | ±12 dB |
+
+It applies to the **wet reverb signal only** (the dry path passes through untouched), so it shapes the
+reverb's colour without touching the source. Picking an environment preset resets it; once you move a
+slider your value wins. A band at 0 dB is skipped entirely.
+
+> In the ten built-in presets these three gains are **almost always negative** — the client's reverbs
+> are dark on purpose: cut the low end to avoid mud, cut 2 kHz to remove the nasal band, cut the top to
+> mimic air absorption. The one exception is “声乐板” (vocal plate) with +4 dB at 2 kHz.
+
 ## Language
 
 The UI supports **简体中文 / English**, switchable live via tray → “语言 / Language”; the choice is
