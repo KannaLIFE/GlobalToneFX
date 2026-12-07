@@ -105,13 +105,12 @@ public static class Loc
         ["rvb.decay"] = ("混响时长", "Reverb decay"),
 
         // 按钮
-        ["btn.apply"] = ("应用到全局", "Apply globally"),
         ["btn.restart"] = ("重启音频服务（需管理员）", "Restart audio service (admin)"),
         ["btn.reset"] = ("恢复默认参数", "Reset to defaults"),
 
         // 提示与状态
-        ["hint.text"] = ("提示：选预设或调滑块后点「应用到全局」即时生效；万一没反应，再点「重启音频服务」。",
-                         "Tip: pick a preset or move a slider, then click \"Apply globally\" — it applies immediately. If nothing changes, use \"Restart audio service\"."),
+        ["hint.text"] = ("提示：改任何一项都会自动生效，不用再点按钮。",
+                         "Tip: every change applies automatically — there is no Apply button."),
         ["status.applied"] = ("已写入配置", "Config written"),
         ["status.applied.reverb"] = ("并重建混响 IR。", ", reverb IR rebuilt."),
         ["status.applied.live"] = ("已即时生效。", "Applied immediately."),

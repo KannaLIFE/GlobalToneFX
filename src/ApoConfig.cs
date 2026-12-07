@@ -12,6 +12,9 @@ public static class ApoConfig
     /// <summary>分析频响用的采样率。真实播放设备可能是别的值，但滤波器的形状在这里足够准确。</summary>
     const double AnalysisFs = 48000;
 
+    static readonly string Version =
+        typeof(ApoConfig).Assembly.GetName().Version is { } v ? v.ToString(3) : "?";
+
     public static string Generate(EffectsParams p)
     {
         // 配置里的数字必须是 "." 小数点：德语/法语等区域默认用逗号，
@@ -26,7 +29,9 @@ public static class ApoConfig
     {
         var sb = new StringBuilder();
         sb.AppendLine("# GlobalToneFX auto-generated config (do not edit manually)");
-        sb.AppendLine($"# {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        // 这里**不能**写当前时间：Generate 的输出要和上一次逐字比较，
+        // 只要有一个每次都变的字段，「没变化就不重写配置」就永远失效了。
+        sb.AppendLine("# by GlobalToneFX " + Version);
 
         if (!p.GlobalEnabled)
             return "# GlobalToneFX bypass (global effects disabled)\n";
@@ -106,24 +111,78 @@ public static class ApoConfig
 
     /// <summary>
     /// 写实时配置 + （混响开时）重建 IR。两者都是原子写入。
-    /// 返回 true = 已顺手通知 Equalizer APO 重载，改动立即生效。
+    /// 返回 true = 改动已生效（已通知 Equalizer APO 重载，或本来就没变化）。
+    ///
+    /// 界面改成「改一下就自动生效」之后，这个方法一次拖动会被调用很多次，
+    /// 所以要有两道免做无用功的闸：配置文本没变就不重写，混响参数没变就不重渲染 IR
+    /// （渲染一段 5.7 秒的 IR 要跑 27 万个采样，不能随手来一遍）。
     /// </summary>
     public static bool Apply(EffectsParams p, int sampleRate)
     {
         AppPaths.Ensure();
-        FileUtil.WriteAllTextAtomic(AppPaths.LiveConfigFile, Generate(p));
 
+        string cfg = Generate(p);
+        bool cfgChanged = cfg != _lastConfig;
+        if (cfgChanged)
+        {
+            FileUtil.WriteAllTextAtomic(AppPaths.LiveConfigFile, cfg);
+            _lastConfig = cfg;
+        }
+
+        bool irChanged = false;
         if (p.ReverbOn)
         {
-            int len = IrRenderer.IrLength(sampleRate, p);
-            var L = new float[len];
-            var R = new float[len];
-            IrRenderer.Render(L, R, sampleRate, p);
-            WavWriter.WriteStereoFloat(AppPaths.ReverbIrFile, L, R, sampleRate);
+            string key = IrKey(p, sampleRate);
+            if (key != _lastIrKey)
+            {
+                int len = IrRenderer.IrLength(sampleRate, p);
+                var L = new float[len];
+                var R = new float[len];
+                IrRenderer.Render(L, R, sampleRate, p);
+                WavWriter.WriteStereoFloat(AppPaths.ReverbIrFile, L, R, sampleRate);
+                _lastIrKey = key;
+                irChanged = true;
+            }
         }
+
+        if (!cfgChanged && !irChanged) return true;   // 什么都没变，别惊动音频引擎
 
         // 必须放在最后：EAPO 重载时会把 Include 链和 IR 一起读，
         // 提前通知就会读到旧的 IR / 旧的 live 配置。
         return ApoLinker.TouchConfig();
+    }
+
+    static string _lastConfig;
+    static string _lastIrKey;
+
+    /// <summary>
+    /// IR 只取决于这些字段。均衡器、增强音效的改动不该引起混响重渲染。
+    /// 漏掉一个字段 = 改了不生效，所以这里和 Reverb 构造函数读取的字段一一对应。
+    /// </summary>
+    static string IrKey(EffectsParams p, int sampleRate)
+    {
+        var sb = new StringBuilder();
+        sb.Append(sampleRate.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.SeOn).Append('|')
+          .Append(p.SeAmbience.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbPredelayMs.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbDecaySec.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbHfDamping.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbDensity.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbDiffusion.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbStereoWidth.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbRShape.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbQ.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbWetDb.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbErDb.ToString(CultureInfo.InvariantCulture)).Append('|')
+          .Append(p.ReverbDryDb.ToString(CultureInfo.InvariantCulture));
+
+        if (p.TcBands != null)
+            foreach (var b in p.TcBands)
+                sb.Append('|').Append(b.Curve).Append(',')
+                  .Append(b.Freq.ToString(CultureInfo.InvariantCulture)).Append(',')
+                  .Append(b.GainDb.ToString(CultureInfo.InvariantCulture));
+
+        return sb.ToString();
     }
 }

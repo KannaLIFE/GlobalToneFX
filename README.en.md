@@ -75,7 +75,7 @@ presets are built in**, so they are ready to use straight away.
 | Left-click the tray icon | open the control panel |
 | Right-click the tray icon | control panel / start with Windows / language / exit |
 | Close the panel window | hides to tray, does not exit |
-| Click “Apply globally” in the panel | writes the config + rebuilds the reverb IR |
+| Change anything in the panel | applies immediately (writes the config, rebuilds the reverb IR) — there is no Apply button |
 
 ## Presets
 
