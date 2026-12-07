@@ -152,4 +152,57 @@ public static class ApoLinker
             return 1;
         }
     }
+
+    static bool _touchBlockedLogged;
+
+    /// <summary>
+    /// 让 Equalizer APO 重新读一遍配置链。返回 true = 已经通知到（或无需通知）。
+    ///
+    /// 为什么需要：EAPO 只监视它自己 config 目录里的文件。我们写的 apo_live.txt 在
+    /// C:\Users\Public\Documents\GlobalToneFX\ 下，它压根看不到 —— 实测：改完参数
+    /// 等 20 秒也不生效，只有重启音频服务才应用。用户会觉得「拖了滑块没反应」。
+    ///
+    /// 手段：把 config.txt 的修改时间往后推一点。EAPO 的文件监视器认这个事件，
+    /// 会整链重载，从而重新 Include 我们的文件。
+    /// 只改时间戳、一个字节内容都不动，所以就算没权限也绝不会弄坏用户的 EAPO 配置。
+    /// </summary>
+    public static bool TouchConfig()
+    {
+        try
+        {
+            if (!Installed) return false;
+
+            if (!IsLinked())
+            {
+                if (!_touchBlockedLogged)
+                {
+                    _touchBlockedLogged = true;
+                    Log.Warn("ApoLinker.TouchConfig: config.txt 里没有本程序的 Include 行，跳过重载");
+                }
+                return false;
+            }
+
+            // 保证时间戳单调前进：机器时钟被回拨时，设成同样的值不会产生文件事件。
+            var now = DateTime.UtcNow;
+            var old = File.GetLastWriteTimeUtc(ApoConfigFile);
+            if (now <= old) now = old.AddMilliseconds(1);
+
+            File.SetLastWriteTimeUtc(ApoConfigFile, now);
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            if (!_touchBlockedLogged)
+            {
+                _touchBlockedLogged = true;
+                Log.Warn("ApoLinker.TouchConfig: 没有权限改 " + ApoConfigFile + " 的时间戳，本次改动要靠重启音频服务生效");
+            }
+            return false;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("ApoLinker.TouchConfig", ex);
+            return false;
+        }
+    }
 }

@@ -702,11 +702,12 @@ public class MainForm : Form
         {
             CollectFromUi();
             p.Save();
-            ApoConfig.Apply(p, IrRenderer.DefaultSampleRate);
+            bool live = ApoConfig.Apply(p, IrRenderer.DefaultSampleRate);
             string extra = p.SeOn && p.SePresence != 0
                 ? Loc.T("status.se.note")
                 : "";
-            status.Text = Loc.T("status.applied") + (p.ReverbOn ? Loc.T("status.applied.reverb") : ".") + "  " + Loc.T("status.need.restart") + extra;
+            status.Text = Loc.T("status.applied") + (p.ReverbOn ? Loc.T("status.applied.reverb") : ".") + "  "
+                        + Loc.T(live ? "status.applied.live" : "status.need.restart") + extra;
         }
         catch (Exception ex)
         {

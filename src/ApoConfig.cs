@@ -104,8 +104,11 @@ public static class ApoConfig
         return max;
     }
 
-    /// <summary>写实时配置 + （混响开时）重建 IR。两者都是原子写入。</summary>
-    public static void Apply(EffectsParams p, int sampleRate)
+    /// <summary>
+    /// 写实时配置 + （混响开时）重建 IR。两者都是原子写入。
+    /// 返回 true = 已顺手通知 Equalizer APO 重载，改动立即生效。
+    /// </summary>
+    public static bool Apply(EffectsParams p, int sampleRate)
     {
         AppPaths.Ensure();
         FileUtil.WriteAllTextAtomic(AppPaths.LiveConfigFile, Generate(p));
@@ -118,5 +121,9 @@ public static class ApoConfig
             IrRenderer.Render(L, R, sampleRate, p);
             WavWriter.WriteStereoFloat(AppPaths.ReverbIrFile, L, R, sampleRate);
         }
+
+        // 必须放在最后：EAPO 重载时会把 Include 链和 IR 一起读，
+        // 提前通知就会读到旧的 IR / 旧的 live 配置。
+        return ApoLinker.TouchConfig();
     }
 }

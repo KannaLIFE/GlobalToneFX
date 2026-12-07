@@ -110,11 +110,13 @@ public static class Loc
         ["btn.reset"] = ("恢复默认参数", "Reset to defaults"),
 
         // 提示与状态
-        ["hint.text"] = ("提示：选预设或调滑块后点「应用到全局」，再点「重启音频服务」生效。",
-                         "Tip: pick a preset or move a slider, click \"Apply globally\", then \"Restart audio service\"."),
+        ["hint.text"] = ("提示：选预设或调滑块后点「应用到全局」即时生效；万一没反应，再点「重启音频服务」。",
+                         "Tip: pick a preset or move a slider, then click \"Apply globally\" — it applies immediately. If nothing changes, use \"Restart audio service\"."),
         ["status.applied"] = ("已写入配置", "Config written"),
         ["status.applied.reverb"] = ("并重建混响 IR。", ", reverb IR rebuilt."),
-        ["status.need.restart"] = ("再点「重启音频服务」生效。", "Click \"Restart audio service\" to take effect."),
+        ["status.applied.live"] = ("已即时生效。", "Applied immediately."),
+        ["status.need.restart"] = ("没能通知 Equalizer APO 重载，请点「重启音频服务」生效。",
+                                   "Could not notify Equalizer APO; click \"Restart audio service\" to apply."),
         ["status.failed"] = ("应用失败: ", "Apply failed: "),
         ["status.restarting"] = ("已请求重启音频服务，声音会断 1~2 秒后恢复。",
                                  "Audio service restart requested; sound drops for 1–2 s."),

@@ -1,5 +1,23 @@
 # 更新记录
 
+## 1.4.1
+
+### 修正
+
+- **改了参数不生效，非得重启音频服务才听得到。** Equalizer APO 只监视它自己 `config`
+  目录里的文件，而实时配置写在 `C:\Users\Public\Documents\GlobalToneFX\apo_live.txt`，
+  它压根看不见——实测改完参数等 20 秒仍然是旧声音，只有音频引擎重启才会重新读取。
+  现在 `ApoConfig.Apply()` 写完 live 配置和 IR 之后会调用 `ApoLinker.TouchConfig()`，
+  把 `config.txt` 的修改时间推一下，触发整链重载。
+  **只改时间戳、一个字节内容都不动**，所以即使没有写权限也绝不会弄坏用户的
+  Equalizer APO 配置，只会退回旧行为，并在状态栏提示「请点『重启音频服务』」。
+- 失效重载时状态栏不再一律提示重启：能通知到就显示「已即时生效」。
+
+### 自检
+
+- 扩到 8 项，新增「实时生效：通知 Equalizer APO 重载」——确认 `TouchConfig()` 能推动
+  时间戳，同时 `config.txt` 逐字节未变（没装 Equalizer APO 或没接入时自动跳过）。
+
 ## 1.4.0
 
 ### 新增

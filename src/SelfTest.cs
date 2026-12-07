@@ -69,6 +69,7 @@ public static class SelfTest
         fails += CheckAtomicWrite();
         fails += CheckUserPresetRoundTrip();
         fails += CheckTcAffectsReverb();
+        fails += CheckLiveReload();
 
         Cli.WriteLine(fails == 0 ? "SELFTEST PASS" : "SELFTEST FAIL");
         return fails == 0 ? 0 : 1;
@@ -346,6 +347,47 @@ public static class SelfTest
         Cli.WriteLine($"  8 kHz（拐点）{db8k,6:0.00} dB  {(bandOk ? "OK" : "FAIL")}");
         Cli.WriteLine($"  200 Hz（应不受影响）{db200,6:0.00} dB  {(elseOk ? "OK" : "FAIL")}");
         return bandOk && elseOk ? 0 : 1;
+    }
+
+    /// <summary>
+    /// 实时生效回环：写完 apo_live.txt 必须能让 Equalizer APO 重载。
+    ///
+    /// 这是真实踩过的坑：EAPO 只监视自己的 config 目录，我们的 live 配置在
+    /// Public Documents 下它看不见，于是改完参数等 20 秒都不生效 —— 用户在面板上
+    /// 怎么调都不会有声音变化，直到重启音频服务。所以这条必须能被自检抓到。
+    ///
+    /// 只动 config.txt 的时间戳，内容一个字节都不能变。
+    /// </summary>
+    static int CheckLiveReload()
+    {
+        Cli.WriteLine("=== 实时生效：通知 Equalizer APO 重载 ===");
+
+        if (!ApoLinker.Installed)
+        {
+            Cli.WriteLine("  跳过：本机没装 Equalizer APO");
+            return 0;
+        }
+        if (!ApoLinker.IsLinked())
+        {
+            Cli.WriteLine("  跳过：config.txt 里没有本程序的 Include 行");
+            return 0;
+        }
+
+        string file = ApoLinker.ApoConfigFile;
+        byte[] before = System.IO.File.ReadAllBytes(file);
+        var t0 = System.IO.File.GetLastWriteTimeUtc(file);
+
+        bool touched = ApoLinker.TouchConfig();
+
+        var t1 = System.IO.File.GetLastWriteTimeUtc(file);
+        byte[] after = System.IO.File.ReadAllBytes(file);
+
+        bool contentSame = Convert.ToBase64String(before) == Convert.ToBase64String(after);
+        bool moved = t1 > t0;
+        bool ok = touched && contentSame && moved;
+
+        Cli.WriteLine($"  通知重载 {(touched ? "OK" : "FAIL")}，时间戳前进 {(moved ? "OK" : "FAIL")}，config.txt 内容未变 {(contentSame ? "OK" : "FAIL")}");
+        return ok ? 0 : 1;
     }
 
     static double IrMagnitude(EffectsParams p, int fs, double f)

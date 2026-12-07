@@ -9,7 +9,7 @@
     <RootNamespace>GlobalToneFX</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <AssemblyTitle>GlobalToneFX</AssemblyTitle>
     <Description>System-wide audio effects (equalizer / reverb / enhancement) for Windows via Equalizer APO</Description>
   </PropertyGroup>

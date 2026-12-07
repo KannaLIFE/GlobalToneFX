@@ -392,10 +392,12 @@ static class WriteConfigCli
         try
         {
             var p = EffectsParams.Load();
-            ApoConfig.Apply(p, IrRenderer.DefaultSampleRate);
+            bool live = ApoConfig.Apply(p, IrRenderer.DefaultSampleRate);
             Cli.WriteLine("配置已写出:");
             Cli.WriteLine("  " + AppPaths.LiveConfigFile);
             Cli.WriteLine("  " + AppPaths.ReverbIrFile);
+            Cli.WriteLine(live ? "已通知 Equalizer APO 重载"
+                               : "未通知 Equalizer APO 重载（未安装 / 未接入 / 无权限）");
             Cli.WriteLine("---- live config ----");
             Cli.WriteLine(File.ReadAllText(AppPaths.LiveConfigFile));
             return 0;
