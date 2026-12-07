@@ -32,6 +32,23 @@ public sealed class GoldDropdown : Control
 
     public List<string> Items => _items;
 
+    /// <summary>
+    /// 整批替换选项（保存自定义预设后会重新载入预设库）。
+    ///
+    /// 和原生 ComboBox 一样，换完之后选择回到 -1，并且**会**发一次
+    /// SelectedIndexChanged —— 否则「先选了 A、存成新预设、再点回 A」
+    /// 因为索引没变而什么都不发生，看起来就像又坏了。
+    /// </summary>
+    public void SetItems(IEnumerable<string> items)
+    {
+        _items.Clear();
+        if (items != null) _items.AddRange(items);
+        bool hadSelection = _sel != -1;
+        _sel = -1;
+        Invalidate();
+        if (hadSelection) SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     [System.ComponentModel.DefaultValue(-1)]
     public int SelectedIndex
     {

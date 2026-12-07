@@ -129,8 +129,9 @@ public class MainForm : Form
         var eqComboRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, 0, 0, 6) };
         eqComboRow.Controls.Add(new Label { Text = Loc.T("preset.label"), AutoSize = true, Margin = new Padding(0, 11, 8, 0) });
         comboEq = new GoldDropdown { Width = S(230), Height = S(38), Font = UIFont, Margin = new Padding(0, 2, 0, 0) };
-        comboEq.Items.AddRange(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { Loc.T("preset.none") });
+        comboEq.SetItems(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { Loc.T("preset.none") });
         comboEq.Enabled = Presets.Eq.Length > 0;
+        comboEq.SelectedIndexChanged += OnEqPresetChanged;   // 少了这一行，选预设就是个纯装饰的下拉框
         eqComboRow.Controls.Add(comboEq);
         root.Controls.Add(eqComboRow);
 
@@ -162,8 +163,9 @@ public class MainForm : Form
         var envComboRow = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, Margin = new Padding(0, 0, 0, 6) };
         envComboRow.Controls.Add(new Label { Text = Loc.T("preset.label"), AutoSize = true, Margin = new Padding(0, 11, 8, 0) });
         comboEnv = new GoldDropdown { Width = S(230), Height = S(38), Font = UIFont, Margin = new Padding(0, 2, 0, 0) };
-        comboEnv.Items.AddRange(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { Loc.T("preset.none") });
+        comboEnv.SetItems(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { Loc.T("preset.none") });
         comboEnv.Enabled = Presets.Env.Length > 0;
+        comboEnv.SelectedIndexChanged += OnEnvPresetChanged;  // 同上
         envComboRow.Controls.Add(comboEnv);
         root.Controls.Add(envComboRow);
 
@@ -371,14 +373,13 @@ public class MainForm : Form
 
     void RefreshPresetCombos()
     {
+        bool wasLoading = loading;
         loading = true;
-        comboEq.Items.Clear();
-        comboEq.Items.AddRange(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { Loc.T("preset.none") });
+        comboEq.SetItems(Presets.Eq.Length > 0 ? Presets.EqNames : new[] { Loc.T("preset.none") });
         comboEq.Enabled = Presets.Eq.Length > 0;
-        comboEnv.Items.Clear();
-        comboEnv.Items.AddRange(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { Loc.T("preset.none") });
+        comboEnv.SetItems(Presets.Env.Length > 0 ? Presets.EnvNames : new[] { Loc.T("preset.none") });
         comboEnv.Enabled = Presets.Env.Length > 0;
-        loading = false;
+        loading = wasLoading;
     }
 
     /// <summary>
@@ -671,7 +672,7 @@ public class MainForm : Form
     void OnTcFreqChanged(object sender, EventArgs e)
     {
         if (loading) return;
-        var c = (ComboBox)sender;
+        var c = (GoldDropdown)sender;
         int i = (int)c.Tag;
         if (c.SelectedIndex < 0) return;
         EnsureTcBands();
@@ -754,7 +755,7 @@ public class MainForm : Form
     void OnEqPresetChanged(object sender, EventArgs e)
     {
         if (loading) return;
-        var c = (ComboBox)sender;
+        var c = (GoldDropdown)sender;
         if (c.SelectedIndex < 0) return;
         if (c.SelectedIndex >= Presets.Eq.Length) return;
         var g = Presets.Eq[c.SelectedIndex].Gains;
@@ -770,7 +771,7 @@ public class MainForm : Form
     void OnEnvPresetChanged(object sender, EventArgs e)
     {
         if (loading) return;
-        var c = (ComboBox)sender;
+        var c = (GoldDropdown)sender;
         if (c.SelectedIndex < 0) return;
         if (c.SelectedIndex >= Presets.Env.Length) return;
         var ep = Presets.Env[c.SelectedIndex];

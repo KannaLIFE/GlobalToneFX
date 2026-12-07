@@ -70,6 +70,7 @@ public static class SelfTest
         fails += CheckUserPresetRoundTrip();
         fails += CheckTcAffectsReverb();
         fails += CheckLiveReload();
+        fails += CheckPresetLinkage();
 
         Cli.WriteLine(fails == 0 ? "SELFTEST PASS" : "SELFTEST FAIL");
         return fails == 0 ? 0 : 1;
@@ -389,6 +390,127 @@ public static class SelfTest
         Cli.WriteLine($"  通知重载 {(touched ? "OK" : "FAIL")}，时间戳前进 {(moved ? "OK" : "FAIL")}，config.txt 内容未变 {(contentSame ? "OK" : "FAIL")}");
         return ok ? 0 : 1;
     }
+
+    /// <summary>
+    /// 预设联动：在下拉框里选一条预设，面板上的控件必须跟着动。
+    ///
+    /// 真实踩过的坑：v1.5.0 把 ComboBox 换成自绘的 GoldDropdown 时，
+    /// 两行 SelectedIndexChanged += … 跟着旧控件一起丢了。于是「选预设」变成纯装饰——
+    /// 下拉框里的名字换了，十个滑块、湿声、衰减、三段音色一个都不动，
+    /// 而且连异常都没有（事件根本没接上，哪来的异常），日志里干干净净。
+    /// 这种接线错误读代码看不出来，所以这里真的 new 一个 MainForm
+    /// （不 Show、不跑消息循环），直接对控件发 SelectedIndex，看参数和滑块有没有跟上。
+    /// </summary>
+    static int CheckPresetLinkage()
+    {
+        Cli.WriteLine("=== 预设联动：选预设时面板控件必须跟着变 ===");
+
+        if (!Presets.Loaded)
+        {
+            Cli.WriteLine("  跳过：没有可用预设");
+            return 0;
+        }
+
+        MainForm form;
+        try { form = new MainForm(); }
+        catch (Exception e)
+        {
+            Cli.WriteLine("  跳过：无法创建面板（" + e.GetType().Name + ": " + e.Message + "）");
+            return 0;
+        }
+
+        const System.Reflection.BindingFlags F =
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        object Field(string n) => typeof(MainForm).GetField(n, F).GetValue(form);
+
+        var timer = (System.Windows.Forms.Timer)Field("applyTimer");
+        int fails = 0;
+        try
+        {
+            var p = (EffectsParams)Field("p");
+            var comboEq = (GoldDropdown)Field("comboEq");
+            var comboEnv = (GoldDropdown)Field("comboEnv");
+            var eqBars = (GoldSlider[])Field("eqBars");
+            var tcGain = (GoldSlider[])Field("tcGain");
+            var barWet = (GoldSlider)Field("barWet");
+            var barDecay = (GoldSlider)Field("barDecay");
+
+            // 挑一条和当前面板**确实不同**的预设。如果选中的恰好等于现有参数，
+            // 「事件没接线」和「接线了」看起来一模一样，测了等于没测。
+            int ei = -1;
+            for (int k = 0; k < Presets.Eq.Length && ei < 0; k++)
+                for (int b = 0; b < 10; b++)
+                    if (Eq100(Presets.Eq[k].Gains[b]) != eqBars[b].Value) { ei = k; break; }
+
+            if (ei < 0)
+            {
+                Cli.WriteLine("  均衡器：每条预设都和当前值相同，跳过（先改几个滑块再跑才有意义）");
+            }
+            else
+            {
+                var g = Presets.Eq[ei].Gains;
+                comboEq.SelectedIndex = ei;
+                int bad = 0;
+                for (int b = 0; b < 10; b++)
+                {
+                    if (eqBars[b].Value != Eq100(g[b])) bad++;          // 滑块跟着动
+                    if (Eq100(p.EqGains[b]) != Eq100(g[b])) bad++;      // 参数也跟着动
+                }
+                bool ok = bad == 0;
+                if (!ok) fails++;
+                Cli.WriteLine($"  均衡器预设「{Presets.Eq[ei].Name}」：10 段滑块 + 参数{(ok ? " 全部跟上 OK" : " " + bad + " 处没跟上 FAIL")}");
+            }
+
+            int vi = -1;
+            for (int k = 0; k < Presets.Env.Length && vi < 0; k++)
+            {
+                var ek = Presets.Env[k];
+                if (Wet10(ek.WetDb) != barWet.Value || Decay10(ek.DecaySec) != barDecay.Value) vi = k;
+            }
+
+            if (vi < 0)
+            {
+                Cli.WriteLine("  环境音效：每条预设的湿声/衰减都和当前值相同，跳过");
+            }
+            else
+            {
+                var ep = Presets.Env[vi];
+                comboEnv.SelectedIndex = vi;
+
+                bool wetOk = barWet.Value == Wet10(ep.WetDb) && Wet10(p.ReverbWetDb) == barWet.Value;
+                bool decOk = barDecay.Value == Decay10(ep.DecaySec) && Decay10(p.ReverbDecaySec) == barDecay.Value;
+
+                bool tcOk = true;
+                string tcNote = "三段音色（预设里没带）";
+                if (ep.Tc != null && ep.Tc.Length > 0)
+                {
+                    double wantGain = Math.Clamp(ep.Tc[0].GainDb, -12, 12);
+                    tcOk = p.TcBands != null && p.TcBands.Length > 0
+                        && Math.Abs(p.TcBands[0].Freq - ep.Tc[0].Freq) < 0.5
+                        && tcGain[0].Value == X10(wantGain);
+                    tcNote = $"三段音色 {ep.Tc[0].GainDb:0.0} dB @ {ep.Tc[0].Freq:0} Hz";
+                }
+
+                bool ok = wetOk && decOk && tcOk && comboEnv.SelectedIndex == vi;
+                if (!ok) fails++;
+                Cli.WriteLine($"  环境预设「{ep.Name}」：湿声 {ep.WetDb:0.0} dB {(wetOk ? "OK" : "FAIL")}，"
+                            + $"衰减 {ep.DecaySec:0.0} s {(decOk ? "OK" : "FAIL")}，{tcNote} {(tcOk ? "OK" : "FAIL")}");
+            }
+        }
+        finally
+        {
+            timer?.Stop();    // 自检不跑消息循环，但别把定时器留着
+            form.Dispose();
+        }
+
+        Cli.WriteLine(fails == 0 ? "  联动正常" : "  联动断了：控件没跟着预设走");
+        return fails == 0 ? 0 : 1;
+    }
+
+    static int Eq100(double gainDb) => (int)Math.Round(gainDb * 100);
+    static int X10(double v) => (int)Math.Round(v * 10);
+    static int Wet10(double db) => Math.Clamp((int)Math.Round(db * 10), -400, 0);
+    static int Decay10(double s) => Math.Clamp((int)Math.Round(s * 10), 5, 100);
 
     static double IrMagnitude(EffectsParams p, int fs, double f)
     {
